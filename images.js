@@ -81,11 +81,13 @@ const PICS = (() => {
     + f('M22 42C16 18 30 3 53 5c18 0 30 15 25 37-3-9-7-13-14-15-11 4-24 3-31 1-5 3-9 8-11 14Z', H) + l(eyes, K, 3.6) + l(mouth, K, 3.8) + extra;
   const eyes = o(39, 46, 3.4, K, 4) + o(61, 46, 3.4, K, 4);
   const tear = at(26, 50, .16, drop(T, t));
+  const lazy = turn(-13, mood('M33 46h11M56 46h11M34 38q5-2 10 0M56 38q5-2 10 0', 'M42 64h16')) + l('M80 12h12L80 26h12', W, 4);
   const moods = {
-    humeur: at(-4, 4, .7, mood('M35 47q4-5 8 0M57 47q4-5 8 0', 'M38 61q12 12 24 0')) + at(38, 28, .7, mood('M33 40l9-4M67 40l-9-4', 'M40 66q10-8 20 0', eyes)),
+    // Le sourire devant, la flemme derrière.
+    humeur: at(39, -1, .62, lazy) + at(-5, 23, .77, mood('M35 47q4-5 8 0M57 47q4-5 8 0', 'M38 61q12 12 24 0')),
     heureux: mood('M34 47q5-6 10 0M56 47q5-6 10 0', '', f('M36 58h28c-2 12-8 15-14 15s-12-3-14-15Z', K) + f('M39 58h22l-2 5H41Z', W)),
     motive: mood('M33 38q5-5 11-3M67 38q-5-5-11-3', 'M38 60q12 11 24 0', eyes + at(66, 58, .4, f('M58 2 18 56h26L36 98l46-58H54Z', S))),
-    flemme: turn(-13, mood('M33 46h11M56 46h11M34 38q5-2 10 0M56 38q5-2 10 0', 'M42 64h16')) + l('M80 12h12L80 26h12', W, 4),
+    flemme: lazy,
     serein: mood('M34 45q5 5 10 0M56 45q5 5 10 0', 'M40 62q10 7 20 0'),
     triste: mood('M33 40l10-5M67 40l-10-5', 'M39 67q11-10 22 0', eyes + tear),
     peur: mood('M33 34q5-5 10-2M57 32q5-3 10 2', '', o(39, 46, 6, W, 7) + o(61, 46, 6, W, 7) + o(39, 47, 2.6, K) + o(61, 47, 2.6, K) + o(50, 66, 6, K, 7)),
