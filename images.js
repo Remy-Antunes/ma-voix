@@ -124,6 +124,7 @@ const PICS = (() => {
     // Santé
     respire: l('M50 6v26M50 32 38 44M50 32 62 44', W, 7) + f('M43 38C26 34 12 58 11 82c0 12 18 9 32-2Z', R) + f('M57 38c17-4 31 20 32 44 0 12-18 9-32-2Z', r), etouffe: head(R, r) + hair(H) + l('M26 88 74 74', W, 10),
     vomir: f('M6 40h88c0 32-18 48-44 48S6 72 6 40Z', W) + f('M94 40c0 32-18 48-44 48 20-8 26-26 26-48Z', w) + o(50, 40, 44, T, 10) + o(50, 40, 34, t, 6), angoisse: head() + l('M38 38c8-12 18 10 26-4M36 50c10-12 20 10 32-6M42 26c8-6 12 4 20-2', r, 5),
+    favori: f('M50 6L61.8 36.8L94.7 38.5L69 59.2L77.6 91L50 73L22.4 91L31 59.2L5.3 38.5L38.2 36.8Z', S), plus: `<circle cx="50" cy="50" r="42" fill="${T}"/>` + l('M50 30v40M30 50h40', W, 10),
     calmant: drip(T, t) + l('M72 82h22M83 71v22', W, 7), soulage: head(P, p) + hair(H) + l('M2 62q-1-6-1-6', W, 1) + at(-2, 58, .3, star(20, 30, 28, S)), soignants: nurse, medecin: doctor,
     empire: b(8, 8, 84, 84, W, 6) + l('M22 28 42 46 54 38 76 70', r, 8) + l('M76 50v20H57', r, 8), expliquer: bubble(W, at(0, 0, 1, mark('?'))), refus: hand + l('M10 90 90 10', R, 11), suite: path,
     // Toilette

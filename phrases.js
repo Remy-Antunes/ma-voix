@@ -157,7 +157,7 @@ const DEFAULT_MENU = [
   ] },
 ];
 
-/* En bas de l'écran d'accueil. Une confirmation évite les fausses alertes. */
+/* Toujours en tête des favoris. */
 const CALL = { label: 'Appeler', icon: 'appeler', call: true, say: "Venez me voir, s'il vous plaît." };
 
 /* Suites proposées en un seul geste après une phrase. */

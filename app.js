@@ -159,7 +159,7 @@ let spell = { text: '', word: '' };
 const current = () => stack[stack.length - 1];
 const duo = () => S.mode === 'duo';
 // L'accueil d'origine a 9 choix : 4 fréquents à gauche, 5 thèmes à droite.
-const homeFrame = () => ({ items: () => menu, cut: menu.length === MAX + 1 ? MAX / 2 : 0, trail: [], bottom: { label: CALL.label, icon: CALL.icon, act: confirmCall } });
+const homeFrame = () => ({ items: () => menu, cut: menu.length === MAX + 1 ? MAX / 2 : 0, trail: [], bottom: { label: 'Favoris', icon: 'favori', act: openFavorites } });
 
 function setView(v) {
   view = v;
@@ -191,7 +191,7 @@ function screenItems(f) {
   const all = f.items();
   if (f.cut || all.length <= MAX) return all;
   const from = f.from || 0, next = from + MAX - 1;
-  const more = { label: 'Autres', icon: 'suivant', act: () => { f.from = next < all.length ? next : 0; f.trail = []; show(); } };
+  const more = { label: 'Autres', icon: 'suivant', often: !!f.favorites, act: () => { f.from = next < all.length ? next : 0; f.trail = []; show(); } };
   return [...all.slice(from, next), more];
 }
 
@@ -214,7 +214,9 @@ function pic(x) {
 
 function zone(group, i, header, rows) {
   const cls = 'zone' + (i ? ' r' : '');
-  const label = x => el('span', { className: 'label' }, typo(x.label));
+  // Un mot très long ne se coupe pas : il est écrit plus petit.
+  const long = x => x.label.split(/[\s-]/).some(m => m.length > 12);
+  const label = x => el('span', { className: long(x) ? 'label long' : 'label' }, typo(x.label));
   const fill = el('i', { className: 'fill' });
   if (group.length === 1) {
     const x = group[0];
@@ -236,7 +238,7 @@ function render() {
   scanPos = 0;
 
   const header = f.header ? f.header() : '';
-  $('message').replaceChildren(...[f.said && pic(f.said), el('span', {}, typo(header))].filter(Boolean));
+  $('message').replaceChildren(...[f.said && pic(f.said), el('span', {}, typo(header)), f.said && starButton(f.said)].filter(Boolean));
   $('message').hidden = !header;
   $('menu').classList.toggle('has-message', !!header);
   $('menu').classList.toggle('scanning', !duo());
@@ -380,6 +382,7 @@ function gesture(dir, row = -1) {
 
 function act(item) {
   if (item.act) return item.act();
+  if (current().picking) return pickFavorite(item);
   if (item.children && !item.say) return push({ title: item.title || item.label, items: () => item.children });
   if (item.spell) return openSpelling();
   if (item.yesno) return openYesNo();
@@ -437,11 +440,102 @@ function notThat() {
   Voice.speak("Non, ce n'est pas ça.", { then: readChoices });
 }
 
-/* ---------- Appel sonore ---------- */
+/* ---------- Favoris : ses phrases à lui, sans refaire tout le parcours ---------- */
 
-function confirmCall() {
-  push({ items: () => [CALL, { label: 'Annuler', icon: 'non', act: goHome }] });
+const MAX_FAVS = 20;
+let favs = (f => (Array.isArray(f) ? f.filter(x => x && x.say && x.label) : []))(Store.get('favoris'));
+const saveFavs = () => Store.set('favoris', favs);
+const followUps = new Set(Object.values(FOLLOW).flat());
+const canFav = x => !!x.say && !x.stay && !x.call && !followUps.has(x);
+const isFav = x => favs.some(f => f.say === x.say);
+
+const allPhrases = list => list.flatMap(x => [x, ...(x.children ? allPhrases(x.children) : [])]);
+/* La phrase telle qu'elle est aujourd'hui dans le menu, avec sa suite ; sinon la copie gardée (mot épelé). */
+const favItems = () => {
+  const now = allPhrases(menu);
+  return favs.map(f => ({ ...(now.find(x => x.say === f.say) || f), often: false }));
+};
+
+function favCopy(x) {
+  const name = x.label || x.say;
+  const copy = { label: name.length > 24 ? name.slice(0, 23).trimEnd() + '…' : name, icon: x.icon || 'discuter', say: x.say };
+  for (const k of ['alert', 'follow', 'pain']) if (x[k]) copy[k] = x[k];
+  return copy;
 }
+function addFav(x) {
+  if (isFav(x)) return true;
+  if (favs.length >= MAX_FAVS) return false;
+  favs.push(favCopy(x));
+  saveFavs();
+  return true;
+}
+function removeFav(x) { favs = favs.filter(f => f.say !== x.say); saveFavs(); }
+
+/* Étoile à côté de la phrase qu'il vient de dire. */
+function starButton(x) {
+  if (!canFav(x) || !duo() || !S.touch) return null;
+  const b = el('button', { id: 'star', type: 'button' });
+  const paint = full => {
+    b.setAttribute('aria-pressed', String(isFav(x)));
+    b.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${PICS.favori}</svg>`;
+    b.append(el('span', {}, full ? 'Déjà 20 favoris' : isFav(x) ? 'En favori' : 'Ajouter'));
+  };
+  b.addEventListener('pointerdown', e => e.stopPropagation());
+  b.addEventListener('click', () => {
+    if (busy || now() < lockUntil) return;
+    const full = !isFav(x) && !addFav(x);
+    if (!full && b.getAttribute('aria-pressed') === 'true') removeFav(x);
+    paint(full);
+    if (!Voice.done) armIdle();
+  });
+  paint();
+  return b;
+}
+
+const favFrame = () => ({
+  title: 'Favoris', favorites: true, trail: [],
+  items: () => [
+    { ...CALL, often: true },
+    ...favItems(),
+    favs.length ? { label: 'Modifier', icon: 'autre', act: changeFavorites } : { label: 'Ajouter', icon: 'plus', act: () => chooseFavorite() },
+  ],
+});
+function openFavorites() { push(favFrame()); }
+
+function changeFavorites() {
+  push({
+    title: 'Favoris',
+    items: () => [
+      ...(favs.length < MAX_FAVS ? [{ label: 'Ajouter', icon: 'plus', act: () => chooseFavorite() }] : []),
+      { label: 'Retirer', icon: 'non', act: () => push({
+        header: () => 'Quelle phrase retirer ?',
+        items: () => favItems().map(x => ({ label: x.label, icon: x.icon, act: () => { removeFav(x); favoritesDone('Retiré des favoris.'); } })),
+      }) },
+    ],
+  });
+}
+
+/* Même menu que d'habitude, mais la phrase choisie est ajoutée au lieu d'être dite. */
+function chooseFavorite(from) {
+  const list = from ? [...(from.say ? [{ ...from, children: null }] : []), ...from.children] : menu;
+  push({
+    picking: true, cut: from ? 0 : homeFrame().cut,
+    header: () => 'Quelle phrase ajouter aux favoris ?',
+    items: () => list.filter(x => x.children || canFav(x)),
+  });
+}
+function pickFavorite(item) {
+  if (item.children) return chooseFavorite(item);
+  favoritesDone(addFav(item) ? 'Ajouté aux favoris.' : 'Il y a déjà 20 favoris.');
+}
+function favoritesDone(text) {
+  stack = [homeFrame(), favFrame()];
+  scanLoops = 0;
+  render();
+  Voice.speak(text, { quiet: true, then: readChoices });
+}
+
+/* ---------- Appel sonore ---------- */
 
 let alarmEnd = 0;
 function startAlarm(text) {
@@ -805,6 +899,8 @@ function openSettings() {
     el('h2', {}, 'Phrases'),
     el('div', { className: 'row' }, el('span', {}, 'Ajouter des prénoms, changer ou retirer des phrases'),
       button('Modifier les phrases', () => editList([]))),
+    el('div', { className: 'row' }, el('span', {}, `Ses favoris : ${favs.length} sur ${MAX_FAVS}`),
+      button('Modifier les favoris', editFavs)),
   );
 }
 
@@ -903,6 +999,23 @@ function editList(path) {
   if (first) first.disabled = true;
 }
 
+/* Toutes les phrases, à cocher ; les favoris d'abord, dans l'ordre où il les voit. */
+function editFavs() {
+  const top = $('panel').scrollTop;
+  const redo = () => { saveFavs(); editFavs(); $('panel').scrollTop = top; };
+  const line = (x, ...more) => el('div', { className: 'entry' }, ...more, pic(x),
+    el('span', { className: 'txt' }, x.label, el('small', {}, x.say)),
+    button(isFav(x) ? 'Retirer' : 'Ajouter', () => { if (isFav(x)) removeFav(x); else addFav(x); redo(); }, isFav(x) ? '' : 'main'));
+  const others = allPhrases(menu).filter(x => canFav(x) && !isFav(x));
+  panel(
+    head('Favoris', openSettings, 'Retour'),
+    el('p', {}, `${favs.length} sur ${MAX_FAVS}. Ils s’ouvrent en bas à gauche de l’accueil, dans cet ordre : les premiers demandent le moins de gestes.`),
+    ...favItems().map((x, i) => line(x, button('▲', () => { if (i) [favs[i - 1], favs[i]] = [favs[i], favs[i - 1]]; redo(); }))),
+    el('h2', {}, favs.length < MAX_FAVS ? 'Ajouter' : 'Déjà 20 favoris : retirez-en un pour en ajouter'),
+    ...(favs.length < MAX_FAVS ? others.map(x => line(x)) : []),
+  );
+}
+
 function confirmReset() {
   panel(el('div', { className: 'calib' },
     el('p', { className: 'big' }, 'Effacer vos modifications ?'),
@@ -934,11 +1047,14 @@ function editItem(path, i, folder = false) {
   const save = () => {
     if (!label.value.trim() || (hasSay && !say.value.trim())) { note.textContent = 'Il manque un texte.'; return; }
     if (i >= 0 && it.say && !it.was) it.was = it.say;
+    const fav = favs.findIndex(f => f.say === it.say);
     it.label = label.value.trim();
     it.icon = icon;
     if (hasSay) it.say = say.value.trim();
     if (often) it.often = true; else delete it.often;
     if (i < 0) list.push(it);
+    // Le favori suit la nouvelle formulation.
+    if (i >= 0 && fav >= 0) { favs[fav] = favCopy(it); saveFavs(); }
     note.textContent = saveMenu() ? '' : 'Impossible d’enregistrer dans la tablette.';
     if (!note.textContent) editList(path);
   };
@@ -957,7 +1073,7 @@ function editItem(path, i, folder = false) {
       button('Enregistrer', save, 'main'),
       hasSay ? button('Écouter', () => Voice.speak(say.value, { loud: true })) : null,
       i < 0 ? null : button(it.children ? 'Supprimer la catégorie et son contenu' : 'Supprimer', e => {
-        if (e.currentTarget.dataset.sure) { list.splice(i, 1); saveMenu(); editList(path); return; }
+        if (e.currentTarget.dataset.sure) { if (it.say) removeFav(it); list.splice(i, 1); saveMenu(); editList(path); return; }
         e.currentTarget.dataset.sure = '1';
         e.currentTarget.textContent = 'Toucher encore pour supprimer';
       }, 'danger')),
