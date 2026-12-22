@@ -136,7 +136,7 @@ const PICS = (() => {
     vomir: f('M6 40h88c0 32-18 48-44 48S6 72 6 40Z', W) + f('M94 40c0 32-18 48-44 48 20-8 26-26 26-48Z', w) + o(50, 40, 44, T, 10) + o(50, 40, 34, t, 6), angoisse: head() + l('M38 38c8-12 18 10 26-4M36 50c10-12 20 10 32-6M42 26c8-6 12 4 20-2', r, 5),
     souvent: `<circle cx="50" cy="50" r="42" fill="${W}"/>` + f('M50 8a42 42 0 0 1 0 84c14-22 14-62 0-84Z', w) + l('M50 26v25l16 11', '#17595c', 8),
     favori: f('M50 6L61.8 36.8L94.7 38.5L69 59.2L77.6 91L50 73L22.4 91L31 59.2L5.3 38.5L38.2 36.8Z', S), plus: `<circle cx="50" cy="50" r="42" fill="${T}"/>` + l('M50 30v40M30 50h40', W, 10),
-    calmant: drip(T, t) + l('M72 82h22M83 71v22', W, 7), soulage: head(P, p) + hair(H) + l('M2 62q-1-6-1-6', W, 1) + at(-2, 58, .3, star(20, 30, 28, S)), soignants: nurse, medecin: doctor,
+    calmant: drip(T, t) + l('M72 82h22M83 71v22', W, 7), soulage: head(P, p) + hair(H) + l('M2 62q-1-6-1-6', W, 1) + at(-2, 58, .3, star(20, 30, 28, S)), soignants: nurse, medecin: doctor, arrive: at(-8, 16, .84, doctor) + o(74, 28, 26, S) + o(74, 28, 20, W) + l('M74 16v13l9 6', K, 5),
     empire: b(8, 8, 84, 84, W, 6) + l('M22 28 42 46 54 38 76 70', r, 8) + l('M76 50v20H57', r, 8), expliquer: bubble(W, at(0, 0, 1, mark('?'))), refus: hand + l('M10 90 90 10', R, 11), suite: path,
     // Toilette
     creme: tube, gratter: hand + l('M80 24q8 6 0 12t0 12M90 24q8 6 0 12t0 12', R, 5), yeux: f('M4 50Q50 2 96 50 50 98 4 50Z', W) + o(50, 50, 22, t) + f('M50 28a22 22 0 0 1 0 44Z', T) + o(50, 50, 10, K) + o(57, 43, 4.5, W),

@@ -19,7 +19,7 @@
  */
 /* À augmenter dès que DEFAULT_MENU change : la tablette reprend alors le nouveau menu
  * et y remet les phrases ajoutées par la famille. Toute phrase supprimée va dans RETIRED. */
-const MENU_VERSION = 13;
+const MENU_VERSION = 14;
 
 const DEFAULT_MENU = [
   // À gauche : ce dont il a besoin le plus souvent, au plus près.
@@ -68,6 +68,7 @@ const DEFAULT_MENU = [
       { label: 'Ça empire', icon: 'empire', say: "Je me sens moins bien que d'habitude. Il faut prévenir l'infirmière ou le médecin." },
       { label: 'Expliquez-moi', icon: 'expliquer', say: "Expliquez-moi ce qui se passe et ce que vous allez faire." },
       { label: 'Je ne veux pas', icon: 'refus', say: 'Je ne veux pas de ce soin maintenant.' },
+      { label: 'Il arrive quand ?', icon: 'arrive', say: 'Il arrive quand ?' },
     ] },
   ] },
 
