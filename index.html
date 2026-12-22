@@ -17,6 +17,9 @@
   <div id="ask"><button id="yesno" type="button">Question oui / non</button><button id="wedding" type="button">Mariage</button></div>
   <span id="where"></span>
   <span id="cam" role="status"></span>
+  <div id="input" role="group" aria-label="Choisir avec">
+    <button type="button" value="head">Tête</button><button type="button" value="hand">Main</button><button type="button" value="both">Les deux</button>
+  </div>
   <button id="gear" type="button" aria-label="Réglages : appuyer 1,5 seconde"><i></i>Réglages <small>(rester appuyé)</small></button>
 </header>
 
@@ -25,8 +28,8 @@
     <p id="message" hidden></p>
     <div id="zones"></div>
     <div id="low">
-      <div id="other"><i class="fill"></i><span></span></div>
-      <div id="stop"><i class="fill"></i><span>Arrêter</span></div>
+      <div id="other"></div>
+      <div id="stop"></div>
     </div>
   </section>
   <section id="answer" class="full" hidden><p></p></section>
@@ -38,13 +41,14 @@
 </main>
 
 <button id="start" type="button">
-  <i class="mark" aria-hidden="true"><u>«</u><u>»</u></i>
+  <i class="scene" aria-hidden="true"></i>
   <b>Ma Voix</b>
-  <span>Toucher l'écran pour commencer</span>
+  <span>Toucher l’écran pour commencer</span>
 </button>
 
 <div id="panel" hidden></div>
 
+<script src="images.js"></script>
 <script src="phrases.js"></script>
 <script src="tete.js"></script>
 <script src="camera.js"></script>

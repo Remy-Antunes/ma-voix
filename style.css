@@ -18,12 +18,15 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 i { font-style: normal; } u { text-decoration: none; }
 
 /* Barre de l'aidant : discrète */
-#bar { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; height: 48px; padding: 0 2.6vw; color: var(--dim); font-size: 16px; }
-#bar button { position: relative; overflow: hidden; height: 48px; padding: 0; white-space: nowrap; }
-#ask { grid-area: 1 / 1; justify-self: start; display: flex; gap: 32px; }
-#where { grid-area: 1 / 2; color: var(--ink); font-weight: 600; }
-#bar > #cam { grid-area: 1 / 3; justify-self: end; margin-right: 230px; white-space: nowrap; }
-#gear { grid-area: 1 / 3; justify-self: end; }
+#bar { flex: none; display: flex; align-items: center; gap: clamp(12px, 2vw, 28px); height: 60px; padding: 0 2.6vw; color: var(--dim); font-size: 16px; }
+#bar button { position: relative; height: 48px; padding: 0; white-space: nowrap; }
+#ask { flex: none; display: flex; gap: clamp(14px, 2.2vw, 32px); }
+#where { flex: 1; min-width: 0; text-align: center; color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#cam { flex: none; white-space: nowrap; }
+#input { flex: none; display: flex; padding: 3px; border-radius: 10px; background: #2d2722; }
+#bar #input button { height: 42px; padding: 0 16px; border-radius: 8px; color: var(--ink); }
+#bar #input button[aria-pressed=true] { background: var(--ink); color: var(--dark); font-weight: 600; }
+#gear { flex: none; overflow: hidden; }
 #bar small { font-size: 14px; opacity: .75; }
 #gear i { position: absolute; left: 0; right: 0; bottom: 8px; height: 3px; background: var(--ink); transform: scaleX(0); transform-origin: left; }
 #gear.hold i { transform: scaleX(1); transition: transform 1.5s linear; }
@@ -35,9 +38,12 @@ body.resting #bar { opacity: .35; }
 #stage { flex: 1; min-height: 0; position: relative; }
 #menu { height: 100%; display: flex; flex-direction: column; }
 #message {
-  flex: none; padding: 2.4vh 2.6vw; background: var(--ink); color: var(--dark);
+  flex: none; display: flex; align-items: center; gap: 2vw; padding: 2vh 2.6vw; background: var(--ink); color: var(--dark);
   font-size: clamp(26px, min(4.4vw, 8vh), 64px); font-weight: 600; line-height: 1.12; letter-spacing: -.015em; overflow-wrap: anywhere;
 }
+
+#message .pic { width: min(11vw, 15vh); height: min(11vw, 15vh); padding: 1vh; border-radius: 12px; background: var(--left); }
+#message span:last-child { min-width: 0; }
 
 /* Les deux moitiés : deux aplats, de bord à bord */
 #zones { flex: 1; min-height: 0; display: flex; }
@@ -47,16 +53,22 @@ body.resting #bar { opacity: .35; }
 }
 .zone.r { background: var(--right); }
 .zone > * { position: relative; }
-.zone .icon { font-size: min(9vw, 16vh); line-height: 1.1; }
+.pic { flex: none; display: block; line-height: 0; }
+.pic svg { display: block; width: 100%; height: 100%; }
+/* Seul dans sa moitié, le dessin cède la place au texte si l'écran est petit. */
+.zone > .pic, #answer > .pic { flex: 0 1 auto; min-height: 0; position: relative; }
+.zone > .pic svg, #answer > .pic svg { position: absolute; inset: 0; }
+.zone > .label, .zone > .say, #answer > p { flex: none; }
+.zone > .pic { width: min(25vw, 36vh); height: min(25vw, 36vh); }
 .zone .label { font-size: min(7.4vw, 15vh); font-weight: 600; line-height: 1.02; letter-spacing: -.03em; text-wrap: balance; }
 .zone .say { font-size: min(2.7vw, 4.8vh); line-height: 1.3; max-width: 24em; text-wrap: pretty; }
 .has-message .zone .label { font-size: min(5.6vw, 10vh); }
-.has-message .zone .icon { font-size: min(6vw, 10vh); }
+.has-message .zone > .pic { width: min(17vw, 26vh); height: min(17vw, 26vh); }
 /* Plusieurs choix dans la même moitié : une liste, d'autant plus grande qu'elle est courte */
 .zone.many { gap: 0; padding-block: 0; }
-.zone.many .row-item { flex: 1 1 0; min-height: 0; display: flex; align-items: center; gap: 1.4vw; --s: min(5vw, calc(36vh / var(--n))); }
+.zone.many .row-item { flex: 1 1 0; min-height: 0; display: flex; align-items: center; gap: 2vw; --s: min(4.7vw, calc(36vh / var(--n))); }
 .zone.many .row-item + .row-item { border-top: 1px solid var(--line); }
-.zone.many .icon { flex: none; width: 1.35em; text-align: center; font-size: calc(var(--s) * .95); }
+.zone.many .pic { width: calc(var(--s) * 1.95); height: calc(var(--s) * 1.95); max-height: 94%; }
 .zone.many .label { flex: 1; min-width: 0; font-size: var(--s); letter-spacing: -.02em; }
 .has-message .zone.many .row-item { --s: min(4.2vw, calc(32vh / var(--n))); }
 
@@ -70,7 +82,9 @@ body.resting #bar { opacity: .35; }
   background: var(--left-low); font-size: min(3.6vw, 6.6vh); font-weight: 500;
 }
 #low > #stop { background: var(--right-low); }
+#low > div { gap: 1.6vw; }
 #low span { position: relative; }
+#low .pic { width: min(6vw, 9.5vh); height: min(6vw, 9.5vh); }
 
 /* Un seul geste : la partie proposée reste allumée */
 .scanning .zone:not(.scan), .scanning #low > :not(.scan) { opacity: .28; }
@@ -83,8 +97,9 @@ body.resting #bar { opacity: .35; }
 
 .full { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 3vh; padding: 4vw 6vw; }
 .full small { font-size: min(2.8vw, 5vh); color: var(--dim); }
-#answer { background: var(--ink); color: var(--dark); }
-#answer p, #alarm p { font-size: min(15vw, 28vh); font-weight: 600; line-height: .98; letter-spacing: -.04em; }
+#answer { background: var(--left); color: var(--ink); }
+#answer .pic { width: min(38vw, 40vh); height: min(38vw, 40vh); }
+#answer p, #alarm p { font-size: min(12vw, 24vh); font-weight: 600; line-height: .98; letter-spacing: -.04em; }
 #alarm { background: #a3271a; }
 #alarm small { color: var(--ink); }
 #rest { background: #000; color: #8f877c; gap: 1vh; }
@@ -94,12 +109,15 @@ body.resting #bar { opacity: .35; }
 #date::first-letter { text-transform: uppercase; }
 
 #start {
-  position: fixed; inset: 0; z-index: 5; padding: 0 6vw 8vh; text-align: left; color: var(--ink);
+  position: fixed; inset: 0; z-index: 5; padding: 5vh 4vw; text-align: left; color: var(--ink);
   background: linear-gradient(90deg, var(--left) 50%, var(--right) 50%);
-  display: flex; flex-direction: column; justify-content: flex-end; gap: 1vh;
+  display: flex; flex-direction: column; justify-content: flex-start; gap: 1.5vh;
 }
-#start .mark { position: absolute; inset: 0 0 26vh; display: flex; align-items: center; font-size: min(46vw, 82vh); line-height: .7; }
-#start .mark u { flex: 1; text-align: center; transform: translateY(-.1em); }
+#start > * { position: relative; }
+#start .scene { position: absolute; inset: 0; }
+#start .scene svg { position: absolute; bottom: 0; width: 46vw; height: 68vh; }
+#start .scene svg:first-child { left: 2vw; }
+#start .scene svg:last-child { right: 2vw; }
 #start b { font-size: min(9vw, 15vh); font-weight: 600; line-height: 1; letter-spacing: -.04em; }
 #start span { font-size: min(3vw, 5vh); max-width: 38vw; }
 
@@ -117,6 +135,11 @@ body.resting #bar { opacity: .35; }
 .seg { display: flex; flex-wrap: wrap; gap: 4px; }
 #panel .seg button[aria-pressed=true] { background: var(--left); font-weight: 600; box-shadow: inset 0 0 0 2px var(--ink); }
 .entry { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.entry .pic { width: 44px; height: 44px; }
+.pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; padding: 12px 0; }
+#panel .pictures button { padding: 8px; background: var(--left); }
+#panel .pictures button[aria-pressed=true] { box-shadow: inset 0 0 0 4px var(--ink); }
+.pictures svg { display: block; width: 100%; }
 .entry .txt { flex: 1; min-width: 0; text-align: left; }
 .entry .txt small { display: block; color: var(--dim); }
 label { display: block; margin: 14px 0; }
@@ -126,11 +149,12 @@ input, textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; b
 .calib progress { width: 100%; height: 12px; accent-color: var(--ink); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
+@media (max-width: 1240px) { #bar small { display: none; } }
+@media (max-width: 1000px) { #bar { font-size: 15px; } #bar #input button { padding: 0 11px; } }
 @media (orientation: portrait) {
-  #bar small { display: none; }
-  #bar > #cam { margin-right: 100px; }
+  #where { display: none; }
+  #bar { justify-content: space-between; }
   .zone .label { font-size: min(7.2vw, 9vh); }
   .zone .say { font-size: 3.4vw; }
   .zone.many .row-item, .has-message .zone.many .row-item { --s: min(5.4vw, calc(30vh / var(--n))); }
-  #start .mark { font-size: 46vw; }
 }
