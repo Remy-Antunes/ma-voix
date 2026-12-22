@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Ma Voix</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0d10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <button id="yesno" type="button">Question oui / non</button>
+  <span id="cam" role="status"></span>
+  <button id="gear" type="button" aria-label="Réglages : appuyer 1,5 seconde"><i></i>Réglages <small>(rester appuyé)</small></button>
+</header>
+
+<main id="stage">
+  <section id="menu" hidden>
+    <p id="message" hidden></p>
+    <div id="zones"></div>
+    <div id="other"><i class="fill"></i><span>⬇ Autre choix</span></div>
+  </section>
+  <section id="answer" class="full" hidden><p></p></section>
+  <section id="alarm" class="full" hidden><p>🔔 J'appelle…</p><small>Toucher l'écran pour arrêter</small></section>
+  <section id="rest" class="full" hidden>
+    <time id="clock"></time><p id="date"></p>
+    <small id="wakehint"></small>
+  </section>
+</main>
+
+<button id="start" type="button">
+  <b>Ma Voix</b>
+  <span>Toucher l'écran pour commencer</span>
+</button>
+
+<div id="panel" hidden></div>
+
+<script src="phrases.js"></script>
+<script src="tete.js"></script>
+<script src="camera.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
