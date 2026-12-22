@@ -7,11 +7,12 @@
  * - Il faut revenir vers le repos avant de pouvoir refaire un geste.
  */
 class HeadTracker {
-  constructor({ onGesture, onProgress, onCenter }) {
+  constructor({ onGesture, onProgress, onCenter, onHold = () => {} }) {
     this.onGesture = onGesture;   // ('left' | 'right' | 'vert')
     this.onProgress = onProgress; // (direction | null, 0..1)
     this.onCenter = onCenter;     // retour volontaire au repos (durée hors repos)
-    this.cfg = { sign: 1, left: 14, right: 14, vert: 11, dwell: 900 };
+    this.onHold = onHold;         // tête gardée baissée après un geste (0..1)
+    this.cfg = { sign: 1, left: 14, right: 14, vert: 11, dwell: 900, hold: 2500 };
     this.resting = false;
     this.reset();
   }
@@ -24,6 +25,7 @@ class HeadTracker {
     this.centerSince = null;
     this.offSince = null;
     this.firedAt = null;
+    this.holding = false;
     this.cand = null;
     this.candSince = 0;
   }
@@ -31,6 +33,11 @@ class HeadTracker {
   cancel() {
     if (this.cand) this.onProgress(null, 0);
     this.cand = null;
+  }
+
+  endHold() {
+    if (this.holding) this.onHold(0);
+    this.holding = false;
   }
 
   /* À appeler quand aucun visage n'est visible. */
@@ -42,6 +49,7 @@ class HeadTracker {
     if (this.last !== null && t - this.last > 1500) {
       this.f = null;
       this.cancel();
+      this.endHold();
       this.armed = false;
       this.centerSince = this.offSince = this.firedAt = null;
     }
@@ -73,6 +81,7 @@ class HeadTracker {
 
     if (best < 0.5) {
       this.cancel();
+      this.endHold();
       this.offSince = null;
       if (this.centerSince === null) this.centerSince = t;
       if (!this.armed && t - this.centerSince >= 250) {
@@ -86,6 +95,15 @@ class HeadTracker {
       return;
     }
     this.centerSince = null;
+
+    if (this.holding) {
+      if (dir !== 'vert' || best < 0.7) this.endHold();
+      else {
+        const h = Math.min(1, (t - this.firedAt) / c.hold);
+        this.onHold(h);
+        if (h >= 1) this.holding = false;
+      }
+    }
 
     if (!this.armed) {
       // Tête restée tournée : c'est une nouvelle posture, pas un geste.
@@ -114,6 +132,7 @@ class HeadTracker {
       this.firedAt = t;
       this.offSince = t;
       this.cancel();
+      this.holding = fired === 'vert';
       this.onGesture(fired);
     }
   }

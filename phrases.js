@@ -1,132 +1,130 @@
 /*
  * Hiérarchie des phrases.
  *
- * L'ordre compte : les choix sont présentés deux par deux (gauche, droite),
- * donc les premiers de chaque liste sont les plus rapides à atteindre.
- * « Retour » est ajouté automatiquement à la fin de chaque sous-menu.
+ * Chaque liste contient 8 choix au plus : 4 à gauche, 4 à droite.
+ * Chaque geste garde une moitié : 8, puis 4, puis 2, puis 1.
+ * Les 4 premiers de la liste vont à gauche, les 4 suivants à droite.
  *
  *   label    : texte court affiché (et lu à voix basse)
  *   say      : phrase complète prononcée
  *   children : sous-menu
  *   alert    : signal sonore, puis phrase répétée deux fois
  *   call     : appel sonore jusqu'à ce que quelqu'un touche l'écran
- *   stay     : après la phrase, on reste sur le même écran (oui / non)
+ *   stay     : après la réponse, on revient à l'écran oui / non
  *   pain     : après la phrase, on propose de préciser l'intensité
  *   spell    : ouvre l'épellation
  */
 const DEFAULT_MENU = [
-  { label: 'Ça ne va pas', icon: '😣', children: [
-    { label: "J'ai mal", icon: '⚡', children: [
-      { label: 'Très mal', icon: '🆘', say: "J'ai très mal. Il me faut quelque chose contre la douleur.", alert: true },
-      { label: 'À la tête', icon: '🤕', say: "J'ai mal à la tête.", pain: true },
-      { label: 'Au cou', icon: '🧣', say: "J'ai mal au cou.", pain: true },
-      { label: 'Au dos', icon: '🛏️', say: "J'ai mal au dos.", pain: true },
-      { label: 'Au ventre', icon: '🫃', say: "J'ai mal au ventre.", pain: true },
-      { label: 'Bras ou jambe', icon: '💪', children: [
-        { label: 'Bras gauche', icon: '💪', say: "J'ai mal au bras gauche.", pain: true },
-        { label: 'Bras droit', icon: '💪', say: "J'ai mal au bras droit.", pain: true },
-        { label: 'Jambe gauche', icon: '🦵', say: "J'ai mal à la jambe gauche.", pain: true },
-        { label: 'Jambe droite', icon: '🦵', say: "J'ai mal à la jambe droite.", pain: true },
-      ] },
-      { label: 'Bouche, gorge', icon: '👄', say: "J'ai mal à la bouche ou à la gorge.", pain: true },
-      { label: 'Ailleurs', icon: '❓', say: "J'ai mal ailleurs. Montrez-moi les endroits un par un, je vous dirai.", pain: true },
-    ] },
+  { label: 'Santé', icon: '🩺', children: [
     { label: 'Je respire mal', icon: '🫁', say: "J'ai du mal à respirer. Il faut m'aider tout de suite.", alert: true },
     { label: "Je m'étouffe", icon: '🆘', say: "Je m'étouffe. Il faut m'aider tout de suite.", alert: true },
     { label: 'Envie de vomir', icon: '🤢', say: "J'ai envie de vomir.", alert: true },
     { label: 'Trop de salive', icon: '💧', say: "J'ai trop de salive. Il faut m'aider à vider ma bouche." },
-    { label: 'La tête me tourne', icon: '💫', say: 'La tête me tourne.' },
-    { label: 'Je suis angoissé', icon: '😟', say: "Je suis angoissé. J'ai besoin de quelqu'un près de moi." },
-    { label: 'Pire que d’habitude', icon: '📉', say: "Je me sens moins bien que d'habitude. Il faut prévenir l'infirmière ou le médecin." },
+    { label: 'Tête qui tourne', icon: '💫', say: 'La tête me tourne.' },
+    { label: 'Angoissé', icon: '😟', say: "Je suis angoissé. J'ai besoin de quelqu'un près de moi." },
+    { label: 'Médicament', icon: '💊', say: "Est-ce que c'est l'heure de mon médicament ?" },
+    { label: 'Soignants', icon: '🧑‍⚕️', children: [
+      { label: "L'infirmière", icon: '🧑‍⚕️', say: "Je voudrais voir l'infirmière." },
+      { label: 'Le médecin', icon: '🩺', say: 'Je voudrais parler au médecin.' },
+      { label: 'Ça empire', icon: '📉', say: "Je me sens moins bien que d'habitude. Il faut prévenir l'infirmière ou le médecin." },
+      { label: 'Expliquez-moi', icon: '❓', say: "Expliquez-moi ce qui se passe et ce que vous allez faire." },
+      { label: 'Je ne veux pas', icon: '🙅', say: 'Je ne veux pas de ce soin maintenant.' },
+      { label: 'Plus tard', icon: '⏳', say: "Pas maintenant. Est-ce qu'on peut le faire plus tard ?" },
+      { label: 'Plus doucement', icon: '🪶', say: "Plus doucement, s'il vous plaît." },
+      { label: 'Et la suite ?', icon: '🕊️', say: 'Je voudrais parler de la suite, et de ce que je souhaite.' },
+    ] },
   ] },
 
-  { label: "J'ai besoin", icon: '✋', children: [
-    { label: 'Changer de position', icon: '🛏️', children: [
-      { label: 'Relever la tête', icon: '⬆️', say: "Je voudrais qu'on me relève la tête." },
-      { label: "M'allonger", icon: '⬇️', say: "Je voudrais être allongé." },
-      { label: 'Me tourner', icon: '🔄', say: "Je voudrais qu'on me tourne sur le côté." },
-      { label: 'Me remonter', icon: '⏫', say: "J'ai glissé. Je voudrais qu'on me remonte." },
-      { label: "Bouger l'oreiller", icon: '☁️', say: "Mon oreiller me gêne. Il faudrait le replacer." },
-      { label: "M'asseoir", icon: '💺', say: "Je voudrais m'asseoir." },
+  { label: "J'ai mal", icon: '⚡', children: [
+    { label: 'Très mal', icon: '🆘', say: "J'ai très mal. Il me faut quelque chose contre la douleur.", alert: true },
+    { label: 'Tête', icon: '🤕', say: "J'ai mal à la tête.", pain: true },
+    { label: 'Cou', icon: '🧣', say: "J'ai mal au cou.", pain: true },
+    { label: 'Dos', icon: '🛏️', say: "J'ai mal au dos.", pain: true },
+    { label: 'Ventre', icon: '🫃', say: "J'ai mal au ventre.", pain: true },
+    { label: 'Bras ou jambe', icon: '💪', children: [
+      { label: 'Bras gauche', icon: '💪', say: "J'ai mal au bras gauche.", pain: true },
+      { label: 'Jambe gauche', icon: '🦵', say: "J'ai mal à la jambe gauche.", pain: true },
+      { label: 'Bras droit', icon: '💪', say: "J'ai mal au bras droit.", pain: true },
+      { label: 'Jambe droite', icon: '🦵', say: "J'ai mal à la jambe droite.", pain: true },
     ] },
-    { label: 'Toilettes', icon: '🚽', children: [
-      { label: 'Uriner', icon: '💧', say: "J'ai besoin d'uriner." },
-      { label: 'Selles', icon: '🚽', say: "J'ai besoin d'aller à la selle." },
-      { label: 'Être changé', icon: '👕', say: "J'ai besoin d'être changé." },
-    ] },
-    { label: 'Boire, manger', icon: '🥤', children: [
-      { label: "J'ai soif", icon: '🥤', say: "J'ai soif." },
-      { label: 'Bouche sèche', icon: '👄', say: "J'ai la bouche sèche. Je voudrais qu'on l'humidifie." },
-      { label: "J'ai faim", icon: '🍲', say: "J'ai faim." },
-      { label: "C'est assez", icon: '✋', say: "C'est assez, je n'en veux plus." },
-    ] },
-    { label: 'Me reposer', icon: '😴', say: 'Je suis fatigué. Je voudrais me reposer.' },
-    { label: 'Ma chambre', icon: '🌡️', children: [
-      { label: "J'ai chaud", icon: '🥵', say: "J'ai trop chaud." },
-      { label: "J'ai froid", icon: '🥶', say: "J'ai froid. Je voudrais une couverture." },
-      { label: 'Moins de lumière', icon: '🌙', say: 'Il y a trop de lumière.' },
-      { label: 'Moins de bruit', icon: '🤫', say: 'Il y a trop de bruit.' },
-      { label: 'Aérer', icon: '🪟', say: "Je voudrais un peu d'air frais." },
-    ] },
-    { label: 'Mon confort', icon: '🧴', children: [
-      { label: 'Mes yeux', icon: '👁️', say: "Mes yeux me gênent. Il faudrait les nettoyer ou les humidifier." },
-      { label: 'Essuyer ma bouche', icon: '🧻', say: "Je voudrais qu'on m'essuie la bouche." },
-      { label: 'Ça me démange', icon: '🪶', say: 'Ça me démange. Demandez-moi où.' },
-      { label: 'Un massage', icon: '💆', say: 'Un petit massage me ferait du bien.' },
-      { label: 'Me rafraîchir', icon: '🚿', say: "Je voudrais qu'on me rafraîchisse le visage." },
-    ] },
-    { label: 'De la compagnie', icon: '🪑', say: "Je voudrais que quelqu'un reste avec moi." },
-    { label: 'Être seul', icon: '🚪', say: "Je voudrais être seul un moment. Tout va bien." },
+    { label: 'Bouche ou gorge', icon: '👄', say: "J'ai mal à la bouche ou à la gorge.", pain: true },
+    { label: 'Ailleurs', icon: '❓', say: "J'ai mal ailleurs. Montrez-moi les endroits un par un, je vous dirai.", pain: true },
   ] },
 
-  { label: 'Appeler', icon: '🔔', call: true, say: "Venez me voir, s'il vous plaît." },
-
-  { label: 'Répondre', icon: '💬', children: [
-    { label: 'Oui', icon: '👍', say: 'Oui.', stay: true },
-    { label: 'Non', icon: '👎', say: 'Non.', stay: true },
-    { label: 'Je ne sais pas', icon: '🤷', say: 'Je ne sais pas.', stay: true },
-    { label: 'Attends un peu', icon: '⏳', say: "Attends, laisse-moi un peu de temps.", stay: true },
-    { label: 'Tu as mal compris', icon: '🔁', say: "Ce n'est pas ce que je voulais dire." },
-    { label: 'Merci', icon: '🙏', say: 'Merci.' },
+  { label: 'Ma position', icon: '🛏️', children: [
+    { label: 'Relever la tête', icon: '⬆️', say: "Je voudrais qu'on me relève la tête." },
+    { label: "M'allonger", icon: '⬇️', say: 'Je voudrais être allongé.' },
+    { label: 'Me tourner', icon: '🔄', say: "Je voudrais qu'on me tourne sur le côté." },
+    { label: 'Me remonter', icon: '⏫', say: "J'ai glissé. Je voudrais qu'on me remonte." },
+    { label: "M'asseoir", icon: '💺', say: "Je voudrais m'asseoir." },
+    { label: "L'oreiller", icon: '☁️', say: 'Mon oreiller me gêne. Il faudrait le replacer.' },
+    { label: 'Un massage', icon: '💆', say: 'Un petit massage me ferait du bien.' },
+    { label: 'Dormir', icon: '😴', say: 'Je suis fatigué. Je voudrais dormir.' },
   ] },
 
-  { label: 'À mes proches', icon: '❤️', children: [
+  { label: 'Toilette', icon: '🚿', children: [
+    { label: 'Uriner', icon: '💧', say: "J'ai besoin d'uriner." },
+    { label: 'Selles', icon: '🚽', say: "J'ai besoin d'aller à la selle." },
+    { label: 'Être changé', icon: '👕', say: "J'ai besoin d'être changé." },
+    { label: 'Me laver', icon: '🚿', say: "Je voudrais qu'on me lave." },
+    { label: 'Crème', icon: '🧴', say: "J'ai la peau sèche. Je voudrais qu'on me mette de la crème." },
+    { label: 'Mes yeux', icon: '👁️', say: 'Mes yeux me gênent. Il faudrait les nettoyer ou les humidifier.' },
+    { label: 'Ma bouche', icon: '👄', say: "Je voudrais qu'on m'essuie ou qu'on me nettoie la bouche." },
+    { label: 'Ça me gratte', icon: '🪶', say: 'Ça me gratte. Demandez-moi où.' },
+  ] },
+
+  { label: 'Boire et manger', icon: '🥤', children: [
+    { label: "J'ai soif", icon: '🥤', say: "J'ai soif." },
+    { label: 'Bouche sèche', icon: '👄', say: "J'ai la bouche sèche. Je voudrais qu'on l'humidifie." },
+    { label: 'Boisson chaude', icon: '☕', say: 'Je voudrais une boisson chaude.' },
+    { label: 'Boisson fraîche', icon: '🧃', say: 'Je voudrais une boisson fraîche.' },
+    { label: "J'ai faim", icon: '🍲', say: "J'ai faim." },
+    { label: 'Du sucré', icon: '🍮', say: 'Je voudrais quelque chose de sucré.' },
+    { label: 'Du salé', icon: '🧀', say: 'Je voudrais quelque chose de salé.' },
+    { label: "C'est assez", icon: '✋', say: "C'est assez, je n'en veux plus." },
+  ] },
+
+  { label: 'Famille', icon: '❤️', children: [
     { label: "Je t'aime", icon: '❤️', say: "Je t'aime." },
     { label: "Merci d'être là", icon: '🤗', say: "Merci d'être là." },
-    { label: 'Prends ma main', icon: '🤝', say: 'Prends-moi la main.' },
+    { label: 'Prends ma main', icon: '🤝', say: 'Prends ma main.' },
+    { label: 'Reste avec moi', icon: '🪑', say: 'Reste avec moi.' },
     { label: 'Raconte-moi', icon: '🗣️', say: "Raconte-moi ta journée. J'aime t'écouter." },
+    { label: 'Je suis triste', icon: '😢', say: 'Je suis triste.' },
+    { label: 'Des photos', icon: '🖼️', say: 'Je voudrais voir des photos.' },
     { label: 'Voir quelqu’un', icon: '👪', children: [
       { label: 'La famille', icon: '👪', say: 'Je voudrais voir la famille.' },
       { label: 'Mes amis', icon: '🧑‍🤝‍🧑', say: 'Je voudrais voir mes amis.' },
-      { label: 'Un appel vidéo', icon: '📱', say: "Je voudrais faire un appel vidéo. Proposez-moi des prénoms." },
+      { label: 'Appel vidéo', icon: '📱', say: 'Je voudrais faire un appel vidéo. Proposez-moi des prénoms.' },
+      { label: 'Autre personne', icon: '❓', say: "Je voudrais voir quelqu'un d'autre. Proposez-moi des prénoms." },
     ] },
-    { label: 'Je suis triste', icon: '😢', say: 'Je suis triste.' },
-    { label: 'Je pense à toi', icon: '💭', say: 'Je pense à toi.' },
-    { label: 'Chose importante', icon: '❗', say: "J'ai quelque chose d'important à dire. Prenez le temps de m'écouter." },
   ] },
 
-  { label: 'Mes soins', icon: '🩺', children: [
-    { label: 'Stop, arrêtez', icon: '🛑', say: "Stop. Arrêtez, s'il vous plaît.", alert: true },
-    { label: 'Je comprends tout', icon: '🧠', say: "Je comprends tout. Parlez-moi directement, et laissez-moi le temps de répondre." },
-    { label: 'Mon médicament', icon: '💊', say: "Est-ce que c'est l'heure de mon médicament ?" },
-    { label: "L'infirmière", icon: '🧑‍⚕️', say: "Je voudrais voir l'infirmière." },
-    { label: 'Le médecin', icon: '🩺', say: 'Je voudrais parler au médecin.' },
-    { label: 'Expliquez-moi', icon: '❓', say: "Expliquez-moi ce qui se passe et ce que vous allez faire." },
-    { label: 'Je ne veux pas', icon: '🙅', say: 'Je ne veux pas de ce soin maintenant.' },
-    { label: 'Parler de la suite', icon: '🕊️', say: 'Je voudrais parler de la suite, et de ce que je souhaite.' },
-  ] },
-
-  { label: 'Me changer les idées', icon: '🎵', children: [
+  { label: 'Ma chambre', icon: '🏠', children: [
+    { label: 'Trop chaud', icon: '🥵', say: "J'ai trop chaud." },
+    { label: 'Froid', icon: '🥶', say: "J'ai froid. Je voudrais une couverture." },
+    { label: 'La lumière', icon: '💡', say: 'Il y a trop de lumière.' },
+    { label: 'Le bruit', icon: '🤫', say: 'Il y a trop de bruit.' },
     { label: 'Musique', icon: '🎵', say: 'Je voudrais écouter de la musique.' },
     { label: 'Télévision', icon: '📺', say: 'Je voudrais regarder la télévision.' },
-    { label: 'Lis-moi un livre', icon: '📖', say: "Je voudrais qu'on me fasse la lecture." },
-    { label: 'Voir des photos', icon: '🖼️', say: 'Je voudrais voir des photos.' },
     { label: 'Prendre l’air', icon: '🌳', say: 'Je voudrais prendre un peu l’air.' },
     { label: 'Éteindre', icon: '⏹️', say: "Vous pouvez éteindre, s'il vous plaît." },
   ] },
 
-  { label: 'Épeler un mot', icon: '🔤', spell: true },
+  { label: 'Parler', icon: '💬', children: [
+    { label: 'Oui', icon: '👍', say: 'Oui.' },
+    { label: 'Non', icon: '👎', say: 'Non.' },
+    { label: 'Merci', icon: '🙏', say: 'Merci.' },
+    { label: 'Stop', icon: '🛑', say: "Stop. Arrêtez, s'il vous plaît.", alert: true },
+    { label: 'Je comprends', icon: '🧠', say: 'Je comprends tout. Parlez-moi directement, et laissez-moi le temps de répondre.' },
+    { label: 'Important', icon: '❗', say: "J'ai quelque chose d'important à dire. Prenez le temps de m'écouter." },
+    { label: 'Être seul', icon: '🚪', say: 'Je voudrais être seul un moment. Tout va bien.' },
+    { label: 'Épeler un mot', icon: '🔤', spell: true },
+  ] },
 ];
+
+/* En bas de l'écran d'accueil. Une confirmation évite les fausses alertes. */
+const CALL = { label: 'Appeler', icon: '🔔', call: true, say: "Venez me voir, s'il vous plaît." };
 
 /* Proposé après une phrase « j'ai mal à… ». */
 const PAIN_LEVELS = [
@@ -138,12 +136,28 @@ const PAIN_LEVELS = [
 const YES_NO = [
   { label: 'Oui', icon: '👍', say: 'Oui.', stay: true },
   { label: 'Non', icon: '👎', say: 'Non.', stay: true },
-  { label: 'Je ne sais pas', icon: '🤷', say: 'Je ne sais pas.', stay: true },
-  { label: 'Répète', icon: '🔁', say: 'Tu peux répéter la question ?', stay: true },
 ];
+const DONT_KNOW = { label: 'Je ne sais pas', icon: '🤷', say: 'Je ne sais pas.', stay: true };
 
 /* Lettres groupées de la plus fréquente à la plus rare en français. */
-const LETTER_GROUPS = ['EAIS', 'NTRU', 'OLDC', 'MPVQ', 'GBFH', 'JXYZKW'];
+const LETTER_GROUPS = ['EAIS', 'NTRU', 'OLDC', 'MPVQ'];
+const RARE_LETTERS = 'GBFHJXYZKW';
+
+/* Phrases de la première version, retirées depuis : sert à reconnaître celles que la famille a ajoutées. */
+const RETIRED = [
+  "Prends-moi la main.",
+  "Attends, laisse-moi un peu de temps.",
+  "Ce n'est pas ce que je voulais dire.",
+  "Je pense à toi.",
+  "Je suis fatigué. Je voudrais me reposer.",
+  "Je voudrais qu'on m'essuie la bouche.",
+  "Je voudrais qu'on me fasse la lecture.",
+  "Je voudrais qu'on me rafraîchisse le visage.",
+  "Je voudrais que quelqu'un reste avec moi.",
+  "Je voudrais un peu d'air frais.",
+  "Tu peux répéter la question ?",
+  "Ça me démange. Demandez-moi où.",
+];
 
 /* Mots proposés pendant l'épellation, du plus probable au moins probable. */
 const WORDS = (

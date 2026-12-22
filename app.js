@@ -39,7 +39,21 @@ const DEFAULTS = {
 };
 const S = { ...DEFAULTS, ...(Store.get('reglages') || {}) };
 const saveSettings = () => Store.set('reglages', S);
-let menu = Store.get('phrases') || clone(DEFAULT_MENU);
+let menu = Store.get('phrases2') || migrate() || clone(DEFAULT_MENU);
+
+/* Reprend les phrases ajoutées par la famille dans la première version. */
+function migrate() {
+  const old = Store.get('phrases');
+  if (!Array.isArray(old)) return null;
+  const fresh = clone(DEFAULT_MENU), known = new Set(RETIRED), added = [];
+  const walk = (list, f) => list.forEach(x => (x.children ? walk(x.children, f) : f(x)));
+  walk(fresh, x => known.add(x.say));
+  walk(old, x => { if (x.say && !x.call && !known.has(x.say)) added.push(x); });
+  if (!added.length) return null;
+  fresh.find(x => x.label === 'Famille').children.find(x => x.children).children.unshift(...added);
+  Store.set('phrases2', fresh);
+  return fresh;
+}
 
 /* ---------- Voix et sons ---------- */
 
@@ -102,17 +116,28 @@ function beep(times) {
 
 /* ---------- Navigation ---------- */
 
+/*
+ * Un écran = une liste de 8 choix au plus, coupée en deux moitiés.
+ * Chaque geste garde une moitié (8, 4, 2) jusqu'à ce qu'il reste un seul choix.
+ *   items  : choix de l'écran
+ *   trail  : moitiés déjà choisies (0 = gauche, 1 = droite)
+ *   cut    : place de la première coupure si ce n'est pas le milieu
+ *   bottom : choix du bas ; « Retour » si absent
+ */
+const MAX = 8;
 let view = 'start';          // start | rest | menu | answer | alarm | panel
 let stack = [];              // écrans ouverts ; le dernier est affiché
-let shown = [];              // choix visibles
+let halves = [[], []];       // choix visibles à gauche et à droite
+let bottom = null;           // choix du bas
 let busy = false;            // un choix vient d'être fait
 let lockUntil = 0;           // anti-rebond après un choix
-let idleTimer = 0, stepTimer = 0, scanLoops = 0;
+let idleTimer = 0, stepTimer = 0;
+let scanPos = 0, scanLoops = 0;
 let spell = { text: '', word: '' };
 
 const current = () => stack[stack.length - 1];
 const duo = () => S.mode === 'duo';
-const homeFrame = () => ({ kind: 'home', items: () => menu, page: 0 });
+const homeFrame = () => ({ items: () => menu, trail: [], bottom: { label: CALL.label, icon: CALL.icon, act: confirmCall } });
 
 function setView(v) {
   view = v;
@@ -123,52 +148,84 @@ function setView(v) {
   clearTimeout(stepTimer);
 }
 
-function frameItems(f) {
-  const items = f.items();
-  return f.kind === 'home' || f.kind === 'after' ? items : [...items, { label: 'Retour', icon: '↩️', act: goBack }];
+function split(list, cut) {
+  const c = cut || Math.ceil(list.length / 2);
+  return [list.slice(0, c), list.slice(c)];
+}
+
+/* Au-delà de 8 choix, la dernière case ouvre la suite. */
+function screenItems(f) {
+  const all = f.items();
+  if (f.cut || all.length <= MAX) return all;
+  const from = f.from || 0, next = from + MAX - 1;
+  const more = { label: 'Autres', icon: '➡️', act: () => { f.from = next < all.length ? next : 0; f.trail = []; show(); } };
+  return [...all.slice(from, next), more];
+}
+
+function bottomItem(f) {
+  const back = act => ({ label: 'Retour', icon: '↩️', act });
+  if (f.trail.length) return back(() => { f.trail.pop(); show(); });
+  return f.bottom || back(goBack);
+}
+
+function zone(group, i, header) {
+  const cls = 'zone' + (i ? ' r' : '');
+  const icon = x => (x.icon ? el('span', { className: 'icon' }, x.icon) : null);
+  const label = x => el('span', { className: 'label' }, x.label);
+  const fill = el('i', { className: 'fill' });
+  if (group.length === 1) {
+    const x = group[0];
+    const say = x.say && !header && x.say.length > x.label.length + 2 ? el('span', { className: 'say' }, x.say) : null;
+    return el('div', { className: cls }, fill, icon(x), label(x), say);
+  }
+  const z = el('div', { className: cls + ' many' }, fill, ...group.map(x => el('div', { className: 'row-item' }, icon(x), label(x))));
+  z.style.setProperty('--n', group.length);
+  return z;
 }
 
 function render() {
   setView('menu');
   busy = false;
   const f = current();
-  const all = frameItems(f), size = duo() ? 2 : 1;
-  f.pages = Math.max(1, Math.ceil(all.length / size));
-  f.page %= f.pages;
-  shown = all.slice(f.page * size, f.page * size + size);
+  halves = split(screenItems(f), f.cut);
+  for (const side of f.trail) halves = split(halves[side]);
+  bottom = bottomItem(f);
+  scanPos = 0;
 
   const header = f.header ? f.header() : '';
   $('message').textContent = header;
   $('message').hidden = !header;
   $('menu').classList.toggle('has-message', !!header);
-  $('zones').replaceChildren(...shown.map((it, i) => el('div', { className: 'zone' + (i ? ' r' : '') },
-    el('i', { className: 'fill' }),
-    it.icon ? el('span', { className: 'icon' }, it.icon) : null,
-    el('span', { className: 'label' }, it.label))));
-  $('other').hidden = !duo() || (f.pages === 1 && stack.length === 1);
+  $('menu').classList.toggle('scanning', !duo());
+  $('zones').replaceChildren(...halves.filter(g => g.length).map((g, i) => zone(g, i, header)));
+  $('other').lastElementChild.textContent = `${bottom.icon} ${bottom.label}`;
   $('other').classList.remove('picked');
+  $('stop').classList.remove('picked');
   setProgress(null, 0);
+  markScan();
   armIdle();
 }
 
 function armIdle() {
   clearTimeout(idleTimer);
   if (view !== 'menu' || !duo()) return; // en mode « un seul geste », le défilement gère la fin
-  if (current().kind === 'after') idleTimer = setTimeout(goHome, 20000);
+  if (current().after) idleTimer = setTimeout(goHome, 20000);
   else if (S.rest) idleTimer = setTimeout(rest, S.rest * 1000);
 }
 
-/* Lit les choix ; en mode « un seul geste », passe ensuite au suivant. */
+const spoken = group => group.map(x => x.spoken || x.label).join(', ');
+
+/* Lit les choix ; en mode « un seul geste », lit la partie allumée puis passe à la suivante. */
 function readChoices() {
   if (view !== 'menu') return;
-  const text = !duo() || shown.length < 2
-    ? shown.map(x => x.spoken || x.label).join('')
-    : `Gauche : ${shown[0].spoken || shown[0].label}. Droite : ${shown[1].spoken || shown[1].label}.`;
-  const next = () => {
-    armIdle();
-    if (!duo()) stepTimer = setTimeout(scanNext, S.scan);
-  };
-  if (S.read) Voice.speak(text, { quiet: true, then: next });
+  let text, next = armIdle;
+  if (duo()) {
+    text = halves[1].length ? `Gauche : ${spoken(halves[0])}. Droite : ${spoken(halves[1])}.` : spoken(halves[0]);
+  } else {
+    text = scanPos < zoneCount() ? spoken(halves[scanPos]) : scanPos === zoneCount() ? bottom.label : 'Arrêter';
+    next = () => { stepTimer = setTimeout(scanNext, S.scan); };
+  }
+  if (S.read && text) Voice.speak(text, { quiet: true, then: next });
   else next();
 }
 
@@ -177,8 +234,13 @@ function show(silent) {
   if (!silent || !duo()) readChoices();
 }
 
-function push(f) { stack.push({ page: 0, ...f }); scanLoops = 0; show(); }
-function goBack() { if (stack.length > 1) stack.pop(); scanLoops = 0; show(); }
+function push(f) { stack.push({ trail: [], ...f }); scanLoops = 0; show(); }
+function goBack() {
+  if (stack.length > 1) stack.pop();
+  current().trail = [];
+  scanLoops = 0;
+  show();
+}
 
 function goHome() {
   scanLoops = 0;
@@ -187,22 +249,27 @@ function goHome() {
   show(true); // en silence, pour ne pas couvrir la conversation
 }
 
-function nextPage() {
-  const f = current();
-  if (f.pages === 1) { if (stack.length > 1) goBack(); return; }
-  f.page++;
-  show();
+/* ---------- Un seul geste : gauche, droite, retour, arrêter, à tour de rôle ---------- */
+
+const zoneCount = () => $('zones').children.length;
+const scanTargets = () => [...$('zones').children, $('other'), $('stop')];
+const scanTarget = () => scanTargets()[scanPos];
+
+function markScan() {
+  for (const e of scanTargets()) e.classList.toggle('scan', !duo() && e === scanTarget());
 }
 
 function scanNext() {
-  const f = current();
-  f.page++;
-  if (f.page >= f.pages) {
-    f.page = 0;
-    if (++scanLoops >= (f.kind === 'after' ? 1 : 2)) return goHome();
+  scanPos++;
+  if (scanPos >= scanTargets().length) {
+    scanPos = 0;
+    if (++scanLoops >= (current().after ? 1 : 2)) return goHome();
   }
-  show();
+  markScan();
+  readChoices();
 }
+
+/* ---------- Repos ---------- */
 
 function rest() {
   Voice.stop();
@@ -211,6 +278,12 @@ function rest() {
   $('wakehint').textContent = S.camera && camState === 'on'
     ? 'Toucher l’écran, ou tourner la tête puis revenir'
     : 'Toucher l’écran pour parler';
+}
+
+/* Demandé par lui : silence et écran noir, jusqu'au prochain geste. */
+function stopNow() {
+  rest();
+  Voice.speak('Pause.', { quiet: true });
 }
 
 function wake() {
@@ -229,38 +302,37 @@ setInterval(() => { if (view === 'rest') updateClock(); }, 5000);
 
 /* ---------- Choisir ---------- */
 
-/* dir : left | right | next */
+/* dir : left | right | bottom | stop */
 function gesture(dir) {
   if (view === 'rest') return wake();
   if (view === 'alarm') return stopAlarm();
   if (view !== 'menu' || busy || now() < lockUntil) return;
-  if (!duo()) return choose(0);
-  if (dir === 'next') {
-    lockUntil = now() + 700;
-    $('other').classList.add('picked');
-    busy = true;
-    Voice.stop();
-    clearTimeout(idleTimer);
-    return void setTimeout(nextPage, 180);
-  }
-  choose(dir === 'right' && shown.length > 1 ? 1 : 0);
-}
+  if (!duo()) dir = ['left', 'right'].slice(0, zoneCount())[scanPos] || (scanPos === zoneCount() ? 'bottom' : 'stop');
+  const side = dir === 'right' && halves[1].length ? 1 : 0;
+  const group = halves[side];
+  const low = { bottom: $('other'), stop: $('stop') }[dir];
+  if (!low && !group.length) return;
 
-function choose(i) {
-  const item = shown[i];
-  if (!item) return;
   busy = true;
   lockUntil = now() + 1000;
   Voice.stop();
   clearTimeout(idleTimer);
   clearTimeout(stepTimer);
-  $('zones').children[i].classList.add('picked');
-  setTimeout(() => act(item), 300);
+  scanLoops = 0;
+  (low || $('zones').children[side]).classList.add('picked');
+  const f = current(), lowItem = bottom;
+  setTimeout(() => {
+    if (view !== 'menu' || f !== current()) return; // l'aidant a changé d'écran entre-temps
+    if (dir === 'stop') stopNow();
+    else if (dir === 'bottom') act(lowItem);
+    else if (group.length === 1) act(group[0]);
+    else { f.trail.push(side); show(); }
+  }, 300);
 }
 
 function act(item) {
   if (item.act) return item.act();
-  if (item.children) return push({ kind: 'list', items: () => item.children });
+  if (item.children) return push({ items: () => item.children });
   if (item.spell) return openSpelling();
   if (item.call) return startAlarm(item.say);
   sayItem(item);
@@ -272,18 +344,19 @@ function sayItem(item) {
     $('answer').firstElementChild.textContent = item.say;
     Voice.speak(item.say, { then: () => {
       stepTimer = setTimeout(() => {
-        // Prêt pour la question suivante ; un geste seul attend l'aidant.
-        if (duo()) { current().page = 0; show(true); } else rest();
+        // Prêt pour la question suivante ; avec un seul geste, on attend l'aidant.
+        if (duo()) { current().trail = []; show(true); } else rest();
       }, 2500);
     } });
     return;
   }
-  if (current().kind === 'after') stack.pop();
-  stack.push({ kind: 'after', page: 0, header: () => item.say, items: () => [
-    ...(item.pain ? PAIN_LEVELS : []),
-    { label: 'Répéter', icon: '🔊', act: () => sayItem(item) },
-    { label: "Ce n'est pas ça", icon: '❌', act: notThat },
-  ] });
+  if (current().after) stack.pop();
+  const wrong = { label: "Ce n'est pas ça", icon: '❌', act: notThat };
+  stack.push({
+    after: true, trail: [], header: () => item.say,
+    items: () => (item.pain ? PAIN_LEVELS : [{ label: 'Répéter', icon: '🔊', act: () => sayItem(item) }, wrong]),
+    bottom: item.pain ? wrong : { label: 'Terminé', icon: '✔️', act: goHome },
+  });
   scanLoops = 0;
   render();
   const after = () => { if (item.pain || !duo()) readChoices(); else armIdle(); };
@@ -297,11 +370,16 @@ function sayItem(item) {
 
 function notThat() {
   stack.pop();
+  current().trail = [];
   render();
   Voice.speak("Non, ce n'est pas ça.", { then: readChoices });
 }
 
 /* ---------- Appel sonore ---------- */
+
+function confirmCall() {
+  push({ items: () => [CALL, { label: 'Annuler', icon: '✖️', act: goHome }] });
+}
 
 let alarmEnd = 0;
 function startAlarm(text) {
@@ -333,30 +411,33 @@ function predictions() {
   return WORDS.filter(x => plain(x).startsWith(w) && plain(x) !== w).slice(0, 2);
 }
 
+/* À gauche les lettres fréquentes, à droite les mots proposés, les commandes et les lettres rares. */
 function openSpelling() {
+  const letters = g => ({
+    label: g.split('').join(' '), spoken: g.split('').join(', '),
+    act: () => push({ items: () => g.split('').map(l => ({ label: l, act: () => addLetter(l) })) }),
+  });
+  const addWord = w => { spell.text += w + ' '; spell.word = ''; restartSpelling(); };
   push({
-    kind: 'spell',
+    spelling: true,
+    cut: LETTER_GROUPS.length,
     header: () => (spell.text + spell.word).toUpperCase() + '…',
-    items: () => {
-      const has = !!(spell.text || spell.word);
-      const say = { label: 'Dire le message', icon: '🔊', act: saySpelled };
-      const del = { label: 'Effacer', icon: '⌫', act: eraseSpelled };
-      const space = { label: 'Mot fini', icon: '␣', act: () => { spell.text += spell.word + ' '; spell.word = ''; restartSpelling(); } };
-      const groups = LETTER_GROUPS.map(g => ({
-        label: g.split('').join(' '), spoken: g.split('').join(', '),
-        act: () => push({ kind: 'letters', items: () => g.split('').map(l => ({ label: l, act: () => addLetter(l) })) }),
-      }));
-      const guess = predictions().map(w => ({ label: w, act: () => { spell.text += w + ' '; spell.word = ''; restartSpelling(); } }));
-      if (guess.length === 1) guess.push(say);
-      const end = !has ? [] : spell.word ? [space, del, ...(guess.includes(say) ? [] : [say])] : [];
-      return [...(has && !spell.word ? [say, del] : guess), ...groups, ...end];
-    },
+    items: () => [
+      ...LETTER_GROUPS.map(letters),
+      ...predictions().map(w => ({ label: w, icon: '💡', act: () => addWord(w) })),
+      ...(spell.word ? [{ label: 'Mot fini', icon: '✔️', act: () => addWord(spell.word) }] : []),
+      ...(spell.text || spell.word ? [
+        { label: 'Dire', icon: '🔊', act: saySpelled },
+        { label: 'Effacer', icon: '⌫', act: eraseSpelled },
+      ] : []),
+      letters(RARE_LETTERS),
+    ],
   });
 }
 
 function restartSpelling() {
-  while (current().kind !== 'spell') stack.pop();
-  current().page = 0;
+  while (!current().spelling) stack.pop();
+  current().trail = [];
   scanLoops = 0;
   show();
 }
@@ -387,8 +468,9 @@ function commitTouch() {
   // Paume ou plusieurs doigts : on prend le centre du contact.
   const x = pts.reduce((s, p) => s + p.x, 0) / pts.length;
   const y = pts.reduce((s, p) => s + p.y, 0) / pts.length;
-  const other = $('other').getBoundingClientRect();
-  if (!$('other').hidden && other.height && y >= other.top - 4) gesture('next');
+  const low = $('low').getBoundingClientRect();
+  const isLow = low.height && y >= low.top - 4;
+  if (isLow) gesture(x < innerWidth / 2 ? 'bottom' : 'stop');
   else gesture(x < innerWidth / 2 ? 'left' : 'right');
 }
 
@@ -415,7 +497,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 /* Clavier ou contacteur adapté branché en USB / Bluetooth. */
 addEventListener('keydown', e => {
   if (view === 'panel' || view === 'start' || e.repeat) return;
-  const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'next', ' ': 'left', Enter: 'left' }[e.key];
+  const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'bottom', ArrowUp: 'stop', ' ': 'left', Enter: 'left' }[e.key];
   if (dir) { e.preventDefault(); gesture(dir); }
 });
 
@@ -423,9 +505,9 @@ addEventListener('keydown', e => {
 
 function setProgress(dir, p) {
   const z = $('zones').children;
-  const target = !dir ? null : !duo() || (dir !== 'vert' && z.length === 1) ? z[0]
-    : dir === 'vert' ? $('other') : z[dir === 'left' ? 0 : 1];
-  for (const e of [...z, $('other')]) e.style.setProperty('--p', e === target ? p : 0);
+  const target = !dir ? null : !duo() ? scanTarget()
+    : dir === 'vert' ? $('other') : z[dir === 'right' && z.length > 1 ? 1 : 0];
+  for (const e of [...z, $('other'), $('stop')]) e.style.setProperty('--p', e === target ? p : 0);
 }
 
 let wakePending = false;
@@ -434,11 +516,16 @@ const tracker = new HeadTracker({
     if (calibrating) return;
     // Réveil : tourner la tête PUIS revenir. Un simple glissement en dormant ne suffit pas.
     if (view === 'rest') { wakePending = dir !== 'vert'; return; }
-    if (view === 'menu') gesture(dir === 'vert' ? 'next' : dir);
+    if (view === 'menu') gesture(dir === 'vert' ? 'bottom' : dir);
   },
   onCenter(away) {
     if (view === 'rest' && wakePending && away < 4000) wake();
     wakePending = false;
+  },
+  onHold(p) {
+    if (!duo() || calibrating || !['menu', 'answer'].includes(view)) return;
+    $('stop').style.setProperty('--p', p);
+    if (p >= 1) stopNow();
   },
   onProgress(dir, p) { if (view === 'menu' && !busy) setProgress(dir, p); },
 });
@@ -446,7 +533,7 @@ const tracker = new HeadTracker({
 function applyTracker() {
   const c = S.calib || { sign: 1, left: 14, right: 14, vert: 11 };
   tracker.cfg = {
-    sign: c.sign, left: c.left * S.sensi, right: c.right * S.sensi, vert: c.vert * S.sensi, dwell: S.dwell,
+    sign: c.sign, left: c.left * S.sensi, right: c.right * S.sensi, vert: c.vert * S.sensi, dwell: S.dwell, hold: 2500,
   };
 }
 
@@ -495,8 +582,10 @@ $('start').addEventListener('click', () => {
 
 $('yesno').addEventListener('click', () => {
   Voice.stop();
+  const open = view === 'menu' && current().yesno;
   stack = [homeFrame()];
-  push({ kind: 'list', items: () => YES_NO });
+  if (open) return show(true);
+  push({ yesno: true, items: () => YES_NO, bottom: DONT_KNOW });
 });
 
 let gearTimer = 0;
@@ -546,7 +635,7 @@ function openSettings() {
     head('Réglages', closePanel, 'Terminé'),
     el('h2', {}, 'Façon de choisir'),
     choice('Mode', 'mode', [['duo', 'Gauche / droite'], ['scan', 'Un seul geste']]),
-    el('p', {}, 'Un seul geste : les choix défilent et sont lus un par un. N’importe quel toucher ou mouvement choisit celui qui est affiché.'),
+    el('p', {}, 'Un seul geste : la gauche, la droite, « Retour » puis « Arrêter » s’allument et sont lus à tour de rôle. N’importe quel toucher ou mouvement choisit la partie allumée.'),
     choice('Défilement (un seul geste)', 'scan', [[2000, 'Rapide'], [3000, 'Moyen'], [5000, 'Lent']]),
     choice('Toucher à prendre en compte', 'touchHold', [[0, 'Immédiat'], [400, 'Main posée 0,4 s'], [800, 'Main posée 0,8 s']]),
     el('h2', {}, 'Mouvements de tête'),
@@ -641,7 +730,7 @@ async function calibrate() {
 /* ---------- Modifier les phrases ---------- */
 
 const listAt = path => path.reduce((l, i) => l[i].children, menu);
-const saveMenu = () => Store.set('phrases', menu);
+const saveMenu = () => Store.set('phrases2', menu);
 
 function editList(path) {
   const list = listAt(path);
@@ -649,7 +738,7 @@ function editList(path) {
   const refresh = () => { saveMenu(); editList(path); };
   panel(
     head(parent ? parent.label : 'Phrases', () => (path.length ? editList(path.slice(0, -1)) : openSettings()), 'Retour'),
-    el('p', {}, 'Les choix s’affichent deux par deux. Mettez en haut ce qui sert le plus.'),
+    el('p', {}, '8 choix par écran : les 4 premiers à gauche, les 4 suivants à droite. Au-delà de 8, une case « Autres » donne la suite.'),
     ...list.map((it, i) => el('div', { className: 'entry' },
       button('▲', () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; refresh(); }),
       el('button', { type: 'button', className: 'txt', onclick: () => (it.children ? editList([...path, i]) : editItem(path, i)) },
@@ -669,7 +758,7 @@ function confirmReset() {
     el('p', { className: 'big' }, 'Effacer vos modifications ?'),
     el('p', {}, 'Toutes les phrases ajoutées ou changées seront perdues.'),
     button('Garder mes phrases', () => editList([]), 'main'),
-    button('Tout effacer', () => { Store.del('phrases'); menu = clone(DEFAULT_MENU); editList([]); }, 'danger')));
+    button('Tout effacer', () => { Store.del('phrases'); Store.del('phrases2'); menu = clone(DEFAULT_MENU); editList([]); }, 'danger')));
 }
 
 function editItem(path, i, folder = false) {
@@ -707,5 +796,8 @@ function editItem(path, i, folder = false) {
 }
 
 if (navigator.serviceWorker && window.isSecureContext) {
+  // Nouvelle version prête alors que personne ne parle encore : on la prend tout de suite.
+  const updating = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating && view === 'start') location.reload(); });
   navigator.serviceWorker.register('sw.js').catch(e => console.warn('Mode hors connexion indisponible', e));
 }

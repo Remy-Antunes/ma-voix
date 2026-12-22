@@ -40,20 +40,32 @@ body.resting #bar { opacity: .35; }
 }
 .zone.r { background: var(--right-bg); color: var(--right); }
 .zone > * { position: relative; }
-.zone .icon { font-size: min(13vw, 24vh); line-height: 1.1; }
-.zone .label { font-size: min(6vw, 13vh); font-weight: 750; line-height: 1.08; text-align: center; text-wrap: balance; }
+.zone .icon { font-size: min(13vw, 22vh); line-height: 1.1; }
+.zone .label { font-size: min(6vw, 12vh); font-weight: 750; line-height: 1.08; text-align: center; text-wrap: balance; }
+.zone .say { font-size: min(2.6vw, 4.6vh); line-height: 1.25; text-align: center; color: var(--ink); text-wrap: balance; }
 .has-message .zone .icon { font-size: min(8vw, 13vh); }
 .has-message .zone .label { font-size: min(4.6vw, 9vh); }
+/* Plusieurs choix dans la même moitié : une ligne par choix, d'autant plus grande qu'il y en a peu. */
+.zone.many { align-items: stretch; justify-content: space-evenly; gap: 0; padding: 1vh 2vw; }
+.zone.many .row-item { display: flex; align-items: center; gap: 1.6vw; --s: min(4.5vw, calc(34vh / var(--n))); }
+.zone.many .icon { flex: none; width: 1.35em; text-align: center; font-size: calc(var(--s) * 1.15); }
+.zone.many .label { flex: 1; min-width: 0; text-align: left; font-size: var(--s); }
+.has-message .zone.many .row-item { --s: min(4vw, calc(32vh / var(--n))); }
+.zone.scan { outline: 10px solid #fff; outline-offset: -4px; }
+.scanning .zone:not(.scan), .scanning #low > :not(.scan) { opacity: .4; }
+#low > .scan { outline: 8px solid #fff; outline-offset: -4px; }
 .fill { position: absolute !important; inset: 0; background: currentColor; opacity: .38; transform: scaleY(var(--p, 0)); transform-origin: bottom; }
 .zone.picked { background: currentColor; }
-.zone.picked .label { color: #111; }
-#other {
-  flex: none; height: 17%; min-height: 64px; position: relative; overflow: hidden; border-radius: 22px;
-  display: flex; align-items: center; justify-content: center; background: var(--card); color: var(--ink);
-  font-size: min(4vw, 7vh); font-weight: 650;
+.zone.picked .label, .zone.picked .say { color: #111; }
+#low { flex: none; height: 17%; min-height: 64px; display: flex; gap: 14px; }
+#low > div {
+  flex: 1 1 0; min-width: 0; position: relative; overflow: hidden; border-radius: 22px; padding: 0 12px;
+  display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.1;
+  background: var(--card); color: var(--ink); font-size: min(3.8vw, 7vh); font-weight: 650;
 }
-#other span { position: relative; }
-#other.picked { background: var(--ink); color: #111; }
+#low #stop { color: #c9b8ff; }
+#low span { position: relative; }
+#low > .picked { background: var(--ink); color: #111; }
 
 .full { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; padding: 4vw; text-align: center; }
 .full small { font-size: min(3vw, 5vh); color: var(--dim); }
@@ -93,5 +105,7 @@ input, textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; b
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (orientation: portrait) {
   #bar small { display: none; }
-  .zone .label { font-size: min(7.5vw, 9vh); }
+  .zone .label { font-size: min(7vw, 9vh); }
+  .zone .say { font-size: 3.4vw; }
+  .zone.many .row-item, .has-message .zone.many .row-item { --s: min(5.4vw, calc(30vh / var(--n))); }
 }

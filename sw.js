@@ -1,45 +1,48 @@
-/* Garde tout dans la tablette pour fonctionner sans wifi. */
-const CACHE = 'ma-voix-1';
+/*
+ * Garde tout dans la tablette pour fonctionner sans wifi.
+ * À CHAQUE mise en ligne : augmenter VERSION, sinon la tablette garde l'ancienne version.
+ */
+const VERSION = 2;
+const CACHE = 'ma-voix-' + VERSION;
+const LIB_CACHE = 'bibliotheque-visage';
 const OWN = ['./', 'index.html', 'style.css', 'phrases.js', 'tete.js', 'camera.js', 'app.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
 const LIBS = ['cdn.jsdelivr.net', 'storage.googleapis.com'];
+const isLib = url => LIBS.includes(new URL(url).hostname);
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(OWN)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(OWN.map(u => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('ma-voix-') && k !== CACHE).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const libs = await caches.open(LIB_CACHE);
+    for (const key of await caches.keys()) {
+      if (!key.startsWith('ma-voix-') || key === CACHE) continue;
+      // Évite de retélécharger le suivi du visage (18 Mo).
+      const old = await caches.open(key);
+      for (const r of await old.keys()) if (isLib(r.url)) await libs.put(r, await old.match(r));
+      await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
 });
-
-async function save(request, response) {
-  if (response.ok || response.type === 'opaque') {
-    const copy = response.clone();
-    const cache = await caches.open(CACHE);
-    await cache.put(request, copy).catch(() => {});
-  }
-  return response;
-}
 
 self.addEventListener('fetch', e => {
   const { request } = e;
   if (request.method !== 'GET') return;
-  const url = new URL(request.url);
-  if (LIBS.includes(url.hostname)) {
-    // Versions figées : le cache suffit.
-    e.respondWith(caches.match(request).then(hit => hit || fetch(request).then(r => save(request, r))));
-  } else if (url.origin === location.origin) {
-    // Nos fichiers : version à jour si le wifi répond vite, sinon le cache.
+  if (isLib(request.url)) {
     e.respondWith((async () => {
-      const cached = await caches.match(request, { ignoreSearch: true });
-      const net = fetch(request).then(r => save(request, r));
-      if (!cached) return net;
-      net.catch(() => {});
-      return Promise.race([
-        net.catch(() => cached),
-        new Promise(r => setTimeout(() => r(cached), 2500)),
-      ]);
+      const libs = await caches.open(LIB_CACHE);
+      const hit = await libs.match(request);
+      if (hit) return hit;
+      const r = await fetch(request);
+      if (r.ok || r.type === 'opaque') await libs.put(request, r.clone()).catch(() => {});
+      return r;
     })());
+  } else if (new URL(request.url).origin === location.origin) {
+    // Tous nos fichiers viennent de la même version, jamais d'un mélange.
+    e.respondWith(caches.open(CACHE).then(c => c.match(request, { ignoreSearch: true })).then(hit => hit || fetch(request)));
   }
 });
