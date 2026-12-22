@@ -29,6 +29,7 @@ const DEFAULTS = {
   mode: 'duo',      // duo = gauche / droite ; scan = un seul geste
   camera: true,     // choisir avec la tête
   touch: true,      // choisir avec la main
+  direct: false,    // au toucher : la ligne touchée, au lieu de la moitié de l'écran
   sensi: 1,         // multiplie les seuils de mouvement
   dwell: 900,       // durée à tenir la tête (ms)
   touchHold: 0,     // durée minimale du toucher (ms)
@@ -231,6 +232,7 @@ function render() {
   $('message').hidden = !header;
   $('menu').classList.toggle('has-message', !!header);
   $('menu').classList.toggle('scanning', !duo());
+  $('menu').classList.toggle('direct', S.direct && S.touch && duo());
   $('zones').replaceChildren(...halves.filter(g => g.length).map((g, i) => zone(g, i, header, Math.max(halves[0].length, halves[1].length))));
   for (const [e, x] of [[$('other'), bottom], [$('stop'), { label: 'Arrêter', icon: 'dormir' }]]) {
     e.replaceChildren(...[el('i', { className: 'fill' }), pic(x), el('span', {}, typo(x.label))].filter(Boolean));
@@ -339,14 +341,14 @@ setInterval(() => { if (view === 'rest') updateClock(); }, 5000);
 
 /* ---------- Choisir ---------- */
 
-/* dir : left | right | bottom | stop */
-function gesture(dir) {
+/* dir : left | right | bottom | stop ; row : ligne touchée, en mode « Direct » */
+function gesture(dir, row = -1) {
   if (view === 'rest') return wake();
   if (view === 'alarm') return stopAlarm();
   if (view !== 'menu' || busy || now() < lockUntil) return;
   if (!duo()) dir = ['left', 'right'].slice(0, zoneCount())[scanPos] || (scanPos === zoneCount() ? 'bottom' : 'stop');
   const side = dir === 'right' && halves[1].length ? 1 : 0;
-  const group = halves[side];
+  const group = row >= 0 ? [halves[side][row]] : halves[side];
   const low = { bottom: $('other'), stop: $('stop') }[dir];
   if (!low && !group.length) return;
 
@@ -356,7 +358,8 @@ function gesture(dir) {
   clearTimeout(idleTimer);
   clearTimeout(stepTimer);
   scanLoops = 0;
-  (low || $('zones').children[side]).classList.add('picked');
+  const zoneEl = $('zones').children[side];
+  (low || (row >= 0 && zoneEl.querySelectorAll('.row-item')[row]) || zoneEl).classList.add('picked');
   const f = current(), lowItem = bottom;
   setTimeout(() => {
     if (view !== 'menu' || f !== current()) return; // l'aidant a changé d'écran entre-temps
@@ -517,7 +520,21 @@ function commitTouch() {
   if (!S.touch && camState === 'on' && view === 'menu') return;
   const isLow = low.height && y >= low.top - 4;
   if (isLow) gesture(x < innerWidth / 2 ? 'bottom' : 'stop');
-  else gesture(x < innerWidth / 2 ? 'left' : 'right');
+  else {
+    const side = x < innerWidth / 2 ? 0 : 1;
+    gesture(side ? 'right' : 'left', S.direct && duo() && view === 'menu' ? rowAt(side, y) : -1);
+  }
+}
+
+/* Ligne la plus proche du contact ; -1 s'il n'y a qu'un choix dans la moitié. */
+function rowAt(side, y) {
+  const zoneEl = $('zones').children[side];
+  if (!zoneEl) return -1;
+  const far = [...zoneEl.querySelectorAll('.row-item')].map(e => {
+    const r = e.getBoundingClientRect();
+    return Math.abs(y - (r.top + r.bottom) / 2);
+  });
+  return far.indexOf(Math.min(...far));
 }
 
 $('stage').addEventListener('pointerdown', e => {
@@ -611,6 +628,9 @@ setInterval(showCamera, 700);
 const inputMode = () => (S.camera && S.touch ? 'both' : S.camera ? 'head' : 'hand');
 function showInput() {
   for (const b of $('input').children) b.setAttribute('aria-pressed', String(b.value === inputMode()));
+  for (const b of $('pick').children) b.setAttribute('aria-pressed', String((b.value === 'direct') === S.direct));
+  $('pick').classList.toggle('idle', !S.touch);
+  $('menu').classList.toggle('direct', S.direct && S.touch && duo());
 }
 function setInput(mode) {
   S.camera = mode !== 'hand';
@@ -624,6 +644,14 @@ function setInput(mode) {
   showCamera();
 }
 $('input').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setInput(b.value); });
+$('pick').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  S.direct = b.value === 'direct';
+  if (S.direct && !S.touch) S.touch = true; // « Direct » n'a de sens qu'avec la main
+  saveSettings();
+  showInput();
+});
 showInput();
 
 /* ---------- Démarrage ---------- */
@@ -730,7 +758,7 @@ function openSettings() {
     choice('Défilement (un seul geste)', 'scan', [[2000, 'Rapide'], [3000, 'Moyen'], [5000, 'Lent']]),
     choice('Toucher à prendre en compte', 'touchHold', [[0, 'Immédiat'], [400, 'Main posée 0,4 s'], [800, 'Main posée 0,8 s']]),
     el('h2', {}, 'Mouvements de tête'),
-    el('p', {}, 'Tête, main ou les deux : à choisir dans le bandeau, en haut de l’écran.'),
+    el('p', {}, 'Tête, main ou les deux : à choisir dans le bandeau, en haut de l’écran. « Direct » concerne seulement la main : la tête choisit toujours par moitié.'),
     el('div', { className: 'row' },
       el('span', {}, c ? `Adapté à ses mouvements (gauche ${c.left}°, droite ${c.right}°, vertical ${c.vert}°)` : 'Pas encore adapté à ses mouvements'),
       button('Adapter à ses mouvements', calibrate, 'main')),
