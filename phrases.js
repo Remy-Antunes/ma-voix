@@ -11,7 +11,6 @@
  *   first    : dans ce cas, proposé tout de suite, en un seul geste
  *   icon     : nom du dessin (voir images.js)
  *   alert    : signal sonore, puis phrase répétée deux fois
- *   call     : appel sonore jusqu'à ce que quelqu'un touche l'écran
  *   stay     : après la réponse, on revient à l'écran oui / non
  *   often    : souvent utilisé, donc placé sur un chemin plus court
  *   follow   : suite proposée après la phrase (voir FOLLOW)
@@ -20,13 +19,12 @@
  */
 /* À augmenter dès que DEFAULT_MENU change : la tablette reprend alors le nouveau menu
  * et y remet les phrases ajoutées par la famille. Toute phrase supprimée va dans RETIRED. */
-const MENU_VERSION = 10;
+const MENU_VERSION = 11;
 
 const DEFAULT_MENU = [
   // À gauche : ce dont il a besoin le plus souvent, au plus près.
-  { label: 'Glaires', icon: 'glaires', say: "J'ai des glaires. Il faut me les enlever.", follow: 'mucus' },
-
-  { label: 'Ma bouche', icon: 'bouche', children: [
+  { label: 'Ma bouche', icon: 'bouche', often: true, children: [
+    { label: 'Glaires', icon: 'glaires', say: "J'ai des glaires. Il faut me les enlever.", often: true, follow: 'mucus' },
     { label: 'Bouche sèche', icon: 'seche', say: "J'ai la bouche sèche. Il faut m'hydrater la bouche.", often: true, follow: 'care' },
     { label: "L'éponge", icon: 'eponge', say: "Je voudrais l'éponge, pour nettoyer ma bouche.", follow: 'care' },
     { label: 'Du papier', icon: 'papier', say: "J'ai besoin de papier pour ma bouche." },
@@ -164,9 +162,6 @@ const DEFAULT_MENU = [
   ] },
 ];
 
-/* Toujours en tête des favoris. */
-const CALL = { label: 'Appeler', icon: 'appeler', call: true, say: "Venez me voir, s'il vous plaît." };
-
 /* Suites proposées en un seul geste après une phrase. */
 const FOLLOW = {
   // Douleur : à quel point ?
@@ -208,6 +203,7 @@ const RARE_LETTERS = 'GBFHJXYZKW';
 
 /* Phrases d'anciennes versions, retirées depuis : sert à reconnaître celles que la famille a ajoutées. */
 const RETIRED = [
+  "Venez me voir, s'il vous plaît.",
   "Je voudrais voir mes amis.",
   "Je suis angoissé. J'ai besoin de quelque chose pour me calmer.",
   "Oui.",

@@ -125,9 +125,7 @@ body.resting #bar { opacity: .35; }
 .full small { font-size: min(2.8vw, 5vh); color: var(--dim); }
 #answer { background: var(--left); color: var(--ink); }
 #answer .pic { width: min(38vw, 40vh); height: min(38vw, 40vh); }
-#answer p, #alarm p { font-size: min(12vw, 24vh); font-weight: 600; line-height: .98; letter-spacing: -.04em; }
-#alarm { background: #a3271a; }
-#alarm small { color: var(--ink); }
+#answer p { font-size: min(12vw, 24vh); font-weight: 600; line-height: .98; letter-spacing: -.04em; }
 #rest { background: #000; color: #8f877c; gap: 1vh; }
 #rest small { margin-top: 4vh; color: #7d766c; }
 #clock { font-size: min(24vw, 44vh); line-height: .95; font-weight: 400; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }

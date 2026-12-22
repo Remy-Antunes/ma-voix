@@ -34,7 +34,7 @@ const DEFAULTS = {
   dwell: 900,       // durée à tenir la tête (ms)
   touchHold: 0,     // durée minimale du toucher (ms)
   images: true,     // montrer les dessins à côté des mots
-  sound: true,      // son coupé : seuls l'appel et les phrases urgentes s'entendent
+  sound: true,      // son coupé : seules les phrases urgentes s'entendent
   read: true,       // lire les choix à voix basse
   rate: 0.95,
   scan: 3000,       // pause entre deux choix en mode « un seul geste »
@@ -61,7 +61,7 @@ function loadMenu() {
     // Phrase d'origine modifiée par la famille : elle garde sa place et sa nouvelle formulation.
     const origin = x.was && bySay.get(x.was);
     if (origin) { for (const k of ['label', 'say', 'was']) origin[k] = x[k]; if (PICS[x.icon]) origin.icon = x.icon; added++; return; }
-    if (!x.say || x.call || known.has(x.say)) return;
+    if (!x.say || known.has(x.say)) return;
     (lists.get(name) || lists.get(name === 'Famille' ? 'Voir quelqu’un' : 'Autre chose')).push(x);
     added++;
   });
@@ -146,7 +146,7 @@ function beep(times) {
  *   bottom : choix du bas ; « Retour » si absent
  */
 const MAX = 8;
-let view = 'start';          // start | rest | menu | answer | alarm | panel
+let view = 'start';          // start | rest | menu | answer | panel
 let stack = [];              // écrans ouverts ; le dernier est affiché
 let halves = [[], []];       // choix visibles à gauche et à droite
 let bottom = null;           // choix du bas
@@ -163,12 +163,12 @@ const HOME_LOW = {
   label: 'Favoris ou souvent', icon: 'favori', act: () => push({ items: () => HOME_LOW.pair }),
   pair: [{ label: 'Favoris', icon: 'favori', act: () => push(favFrame()) }, { label: 'Souvent', icon: 'souvent', act: openUsual }],
 };
-// L'accueil d'origine a 9 choix : 4 fréquents à gauche, 5 thèmes à droite.
-const homeFrame = () => ({ items: () => menu, cut: menu.length === MAX + 1 ? MAX / 2 : 0, trail: [], bottom: HOME_LOW });
+// L'accueil d'origine a 8 choix : 3 fréquents à gauche, 5 thèmes à droite. Avec un choix de plus : 4 et 5.
+const homeFrame = () => ({ items: () => menu, cut: { [MAX]: 3, [MAX + 1]: 4 }[menu.length] || 0, trail: [], bottom: HOME_LOW });
 
 function setView(v) {
   view = v;
-  for (const id of ['menu', 'answer', 'alarm', 'rest']) $(id).hidden = id !== v;
+  for (const id of ['menu', 'answer', 'rest']) $(id).hidden = id !== v;
   document.body.classList.toggle('resting', v === 'rest');
   tracker.resting = v === 'rest';
   clearTimeout(idleTimer);
@@ -362,7 +362,6 @@ setInterval(() => { if (view === 'rest') updateClock(); }, 5000);
 /* dir : left | right | bottom | stop ; row : ligne touchée (« Direct »), ou bouton touché s'il y en a deux en bas */
 function gesture(dir, row = -1) {
   if (view === 'rest') return wake();
-  if (view === 'alarm') return stopAlarm();
   if (view !== 'menu' || busy || now() < lockUntil) return;
   if (!duo()) {
     dir = ['left', 'right'].slice(0, zoneCount())[scanPos] || (scanTarget() === $('stop') ? 'stop' : 'bottom');
@@ -398,7 +397,6 @@ function act(item) {
   if (item.children && !item.say) return push({ title: item.title || item.label, items: () => item.children });
   if (item.spell) return openSpelling();
   if (item.yesno) return openYesNo();
-  if (item.call) return startAlarm(item.say);
   sayItem(item);
 }
 
@@ -460,7 +458,7 @@ const MAX_FAVS = 20;
 let favs = (f => (Array.isArray(f) ? f.filter(x => x && x.say && x.label) : []))(Store.get('favoris'));
 const saveFavs = () => Store.set('favoris', favs);
 const followUps = new Set(Object.values(FOLLOW).flat());
-const canFav = x => !!x.say && !x.stay && !x.call && !followUps.has(x);
+const canFav = x => !!x.say && !x.stay && !followUps.has(x);
 const isFav = x => favs.some(f => f.say === x.say);
 
 const allPhrases = list => list.flatMap(x => [x, ...(x.children ? allPhrases(x.children) : [])]);
@@ -510,7 +508,6 @@ function starButton(x) {
 const favFrame = () => ({
   title: 'Favoris', favorites: true, trail: [],
   items: () => [
-    { ...CALL, often: true },
     ...favItems(),
     favs.length ? { label: 'Modifier', icon: 'autre', act: changeFavorites } : { label: 'Ajouter', icon: 'plus', act: () => chooseFavorite() },
   ],
@@ -593,28 +590,6 @@ function relinkPhrase(say, x) {
   lastUse = null;
   saveFavs();
   saveUsage();
-}
-
-/* ---------- Appel sonore ---------- */
-
-let alarmEnd = 0;
-function startAlarm(text) {
-  setView('alarm');
-  alarmEnd = now() + 180000;
-  lockUntil = now() + 1500;
-  const ring = () => {
-    if (view !== 'alarm') return;
-    if (now() > alarmEnd) return goHome();
-    beep(4);
-    stepTimer = setTimeout(() => Voice.speak(text, { loud: true, then: () => { stepTimer = setTimeout(ring, 2500); } }), 1500);
-  };
-  ring();
-}
-function stopAlarm() {
-  if (now() < lockUntil) return;
-  Voice.stop();
-  lockUntil = now() + 900;
-  goHome();
 }
 
 /* ---------- Épeler ---------- */
@@ -833,9 +808,9 @@ $('sound').addEventListener('click', () => {
   S.sound = !S.sound;
   saveSettings();
   showSound();
-  // On coupe la phrase en cours sans perdre la suite ; un appel ou une urgence continue.
+  // On coupe la phrase en cours sans perdre la suite ; une urgence continue.
   if (!S.sound && !Voice.loud && window.speechSynthesis) speechSynthesis.cancel();
-  if (S.sound && !Voice.done && view !== 'alarm') Voice.speak('Son activé.', { quiet: true });
+  if (S.sound && !Voice.done) Voice.speak('Son activé.', { quiet: true });
 });
 showSound();
 
@@ -883,7 +858,7 @@ function addFamily(family) {
 
 function offerFamily() {
   const family = readFamilyLink();
-  if (!family || view === 'alarm') return;
+  if (!family) return;
   const before = view;
   const leave = () => {
     history.replaceState(null, '', location.pathname + location.search);
@@ -936,7 +911,7 @@ function weddingPhrases() {
 }
 
 $('wedding').addEventListener('click', () => {
-  if (['start', 'panel', 'alarm'].includes(view)) return;
+  if (['start', 'panel'].includes(view)) return;
   const f = view === 'menu' ? current() : {};
   Voice.stop();
   if (f.ceremony) return weddingPhrases();
