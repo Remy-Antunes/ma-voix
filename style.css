@@ -130,12 +130,30 @@ body.resting #bar { opacity: .35; }
 .cell:not(.free) .sign { position: absolute; top: .8vh; right: .5vw; width: max(28px, 3vw); height: max(28px, 3vw); border-radius: 50%; background: var(--alert); color: var(--dark); }
 .cell.picked { background: var(--ink); color: var(--dark); }
 
+/* Clavier : une touche sur dix de la largeur, sans rien d'autre à viser */
+.zone.keyboard { gap: 1vh; padding: 1.2vh .8vw; background: var(--left); justify-content: stretch; }
+.keyboard .keys { flex: 1 1 0; min-height: 0; display: flex; gap: .6vw; }
+.keyboard .top { flex-grow: .85; gap: 1vw; }
+.key { flex: var(--w, 1) 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #ffffff1f; font-size: min(5.4vw, 9.5vh); font-weight: 600; line-height: 1; white-space: nowrap; }
+.key.smi { font-size: min(7vw, 10.5vh); }
+.key.cmd { background: var(--left-low); font-size: min(2.7vw, 5vh); }
+.key.on { background: var(--ink); color: var(--dark); }
+.key.say { background: var(--right); font-size: min(3.4vw, 6vh); }
+.key.off { opacity: .4; }
+.key.word { flex: 0 0 auto; min-width: 14vw; padding: 0 1.6vw; border: 2px solid #ffffff59; background: none; font-size: min(2.9vw, 5vh); }
+.key.picked { background: var(--ink); color: var(--dark); }
+.written { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; overflow: hidden; padding: 0 1.4vw; border-radius: 12px; background: var(--ink); color: var(--dark); font-size: min(4vw, 6.6vh); font-weight: 600; white-space: pre; }
+.written::before { content: ''; flex: 1 1 0; order: 2; }
+.written span { flex: none; }
+.written u { flex: none; width: 4px; height: 1.1em; margin-left: 3px; background: var(--right); }
+.written.empty span { order: 1; opacity: .5; font-weight: 500; }
+
 /* Un seul geste : la partie proposée reste allumée */
 .scanning .zone:not(.scan), .scanning #low > :not(.scan):not(:has(.scan)), .scanning .pair:has(.scan) > .half:not(.scan) { opacity: .28; }
 .scan::after { content: ''; position: absolute; inset: 0; border: 8px solid var(--ink); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .zone > :not(.fill) { animation: arrive .22s ease-out; }
+  .zone:not(.keyboard) > :not(.fill) { animation: arrive .22s ease-out; }
   @keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
 }
 
@@ -203,4 +221,11 @@ input, textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; b
   .zone.many .row-item, .has-message .zone.many .row-item { --s: min(5.4vw, calc(30vh / var(--n))); }
   .cell { --s: min(2.7vw, 2.4vh); }
   .cell .pic { width: 10vw; height: 10vw; }
+  .key { font-size: 6.4vw; }
+  .key.smi { font-size: 9vw; }
+  .key.cmd { font-size: 3.1vw; }
+  .key.say { font-size: 3.8vw; }
+  .key.word { font-size: 3.6vw; }
+  .written { font-size: 5.4vw; }
+  .keyboard .keys { gap: .9vw; }
 }

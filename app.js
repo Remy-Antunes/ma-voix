@@ -71,12 +71,20 @@ function loadMenu() {
 
 /* ---------- Voix et sons ---------- */
 
+/* Texte à prononcer : sans les smileys, sauf s'il n'y a qu'eux. */
+const SMILEY = new RegExp(Object.keys(SMILEYS).join('|'), 'gu');
+function aloud(text) {
+  const words = text.replace(SMILEY, ' ').replace(/\s+/g, ' ').trim();
+  return /[\p{L}\p{N}]/u.test(words) ? words : [...new Set(text.match(SMILEY) || [])].map(x => SMILEYS[x]).join(' ') || text;
+}
+
 const Voice = {
   id: 0, done: null, timer: 0, keep: null, loud: false,
 
   /* loud : s'entend même quand le son est coupé */
   speak(text, { quiet = false, loud = false, then = null } = {}) {
     this.stop();
+    text = aloud(text);
     const id = this.id;
     this.done = then;
     this.loud = loud;
@@ -145,6 +153,7 @@ function beep(times) {
  *   cut    : place de la première coupure si ce n'est pas le milieu
  *   bottom : choix du bas ; « Retour » si absent
  *   heads  : titres des deux moitiés
+ *   keys   : clavier AZERTY, à la main ; page : lettres, chiffres, ponctuation ou smileys
  *   grid   : page des favoris, 18 cases ; edit : les signes « − » sont affichés
  */
 const MAX = 8;
@@ -239,7 +248,7 @@ function render() {
   setView('menu');
   busy = false;
   const f = current();
-  halves = f.grid ? favHalves(f) : split(screenItems(f), f.cut);
+  halves = f.keys ? [[], []] : f.grid ? favHalves(f) : split(screenItems(f), f.cut);
   for (const side of f.trail) halves = split(halves[side]);
   bottom = bottomItem(f);
   scanPos = 0;
@@ -250,7 +259,7 @@ function render() {
   $('menu').classList.toggle('has-message', !!header);
   $('menu').classList.toggle('scanning', !duo());
   $('menu').classList.toggle('direct', S.direct && S.touch && duo());
-  $('zones').replaceChildren(...onGrid() ? [0, 1].map(i => gridZone(i, f)) : halves.filter(g => g.length).map((g, i) => zone(g, i, header, Math.max(halves[0].length, halves[1].length))));
+  $('zones').replaceChildren(...f.keys ? [keyboard(f)] : onGrid() ? [0, 1].map(i => gridZone(i, f)) : halves.filter(g => g.length).map((g, i) => zone(g, i, header, Math.max(halves[0].length, halves[1].length))));
   if (f.heads && !f.trail.length) [...$('zones').children].forEach((z, i) => z.prepend(el('b', { className: 'head' }, f.heads[i])));
   for (const [e, x] of [[$('other'), bottom], [$('stop'), { label: 'Arrêter', icon: 'dormir' }]]) {
     const inside = y => [pic(y), el('span', {}, typo(y.label))].filter(Boolean);
@@ -371,6 +380,8 @@ function gesture(dir, row = -1) {
     dir = ['left', 'right'].slice(0, zoneCount())[scanPos] || (scanTarget() === $('stop') ? 'stop' : 'bottom');
     row = dir === 'bottom' && bottom.pair ? scanPos - zoneCount() : -1;
   }
+  // La tête ne peut pas viser une touche : elle passe à l'épellation par moitié, le texte est gardé ; « Retour » rouvre le clavier.
+  if (current().keys && (dir === 'left' || dir === 'right')) { lockUntil = now() + 1000; return spellByHalves(); }
   const side = dir === 'right' && (halves[1].length || onGrid()) ? 1 : 0;
   const two = dir === 'bottom' && row >= 0 && bottom.pair;
   const group = row >= 0 && !two ? [halves[side][row]] : halves[side];
@@ -673,11 +684,83 @@ const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/�
 function predictions() {
   if (!spell.word) return [];
   const w = plain(spell.word);
-  return WORDS.filter(x => plain(x).startsWith(w) && plain(x) !== w).slice(0, 2);
+  return WORDS.filter(x => plain(x).startsWith(w) && x !== spell.word.replace(/'/g, '’')).slice(0, 2);
+}
+
+/* À la main, un clavier ; à la tête ou en « un seul geste », les lettres par moitié. */
+const openSpelling = () => (S.touch && duo() ? push({ keys: true, page: 'abc', title: 'Écrire', items: () => [] }) : spellByHalves());
+
+const spelled = () => spell.text + spell.word;
+/* Le mot en cours est ce qui suit la dernière espace. */
+function setSpelled(all) {
+  const i = all.lastIndexOf(' ') + 1;
+  spell = { text: all.slice(0, i), word: all.slice(i) };
+}
+function typeKey(k, page) {
+  const all = spelled(), gap = all && !all.endsWith(' ') ? ' ' : '';
+  if (page === 'smi') return setSpelled(all + gap + k + ' ');
+  if (page === 'pun' && '?!:;'.includes(k)) {
+    const joined = /[?!]\s*$/.test(all) && '?!'.includes(k); // « ?! » reste collé
+    return setSpelled((joined ? all.trimEnd() : all + (all ? gap : '')) + k + ' ');
+  }
+  if (page === 'pun' && ',.…'.includes(k)) return setSpelled(all.trimEnd() + k + (k === '.' && /\.$/.test(all.trimEnd()) ? '' : ' '));
+  if (page === 'pun' && '(&'.includes(k)) return setSpelled(all + gap + k + (k === '&' ? ' ' : ''));
+  setSpelled(all + (page === 'abc' ? k.toLowerCase() : k));
+}
+/* Efface un signe ; l'espace mise toute seule après une ponctuation ou un smiley part avec lui. */
+function eraseKey() {
+  let all = [...spelled()];
+  if (all.pop() === ' ' && all.length && !/[\p{L}\p{N}]/u.test(all[all.length - 1])) all.pop();
+  setSpelled(all.join(''));
+}
+
+function keyboard(f) {
+  const key = (text, act, size = 1, cls = '', name = '') => {
+    const e = el('div', { className: 'key ' + cls }, text);
+    if (name) e.setAttribute('aria-label', name);
+    e.style.setProperty('--w', size);
+    e.press = act;
+    e.name = name || text;
+    return e;
+  };
+  const all = spelled(), box = el('div', { className: 'written' + (all ? '' : ' empty') }, el('span', {}, all ? typo(all.toUpperCase()) : 'Écrire ici'), el('u'));
+  const words = predictions().map(w => key(w, () => setSpelled(spell.text + w + ' '), 1, 'word', w));
+  const rows = KEYS[f.page].map(r => el('div', { className: 'keys' }, ...r.split(' ').map(k => key(typo(k), () => {
+    typeKey(k, f.page);
+    if (f.page === 'pun') f.page = 'abc';
+  }, 1, f.page === 'smi' ? 'smi' : ''))));
+  const pages = KEY_PAGES.map(([id, sign, name]) => (f.page === id
+    ? key('ABC', () => { f.page = 'abc'; }, 1.2, 'cmd on', 'Lettres') : key(sign, () => { f.page = id; }, 1.2, 'cmd', name)));
+  return el('div', { className: 'zone keyboard' },
+    el('div', { className: 'keys top' }, box, ...words),
+    ...rows,
+    el('div', { className: 'keys' }, ...pages,
+      key('Espace', () => { if (all && !all.endsWith(' ')) setSpelled(all + ' '); }, 2.4, 'cmd'),
+      key('Effacer', eraseKey, 2, 'cmd' + (all ? '' : ' off')),
+      key('Dire', () => { if (all.trim()) saySpelled(); }, 2, 'say' + (all.trim() ? '' : ' off'))));
+}
+
+/* La touche la plus proche du contact : entre deux touches, rien n'est perdu. */
+function tapKey(x, y) {
+  if (busy || now() < lockUntil) return;
+  let best = null, least = Infinity;
+  for (const e of $('zones').querySelectorAll('.key')) {
+    const r = e.getBoundingClientRect(), far = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+    if (far < least) { least = far; best = e; }
+  }
+  if (!best || least > 40) return;
+  const f = current(), index = [...$('zones').querySelectorAll('.keys:not(.top) .key')].indexOf(best);
+  lockUntil = now() + 250; // un doigt qui tremble n'écrit pas deux fois la lettre
+  best.press();
+  if (current() !== f) return; // « Dire »
+  render();
+  const lit = $('zones').querySelectorAll('.keys:not(.top) .key')[index];
+  if (lit) { lit.classList.add('picked'); setTimeout(() => lit.classList.remove('picked'), 220); }
+  if (S.read) Voice.speak(best.name, { quiet: true, then: armIdle });
 }
 
 /* À gauche les lettres fréquentes, à droite les mots proposés, les commandes et les lettres rares. */
-function openSpelling() {
+function spellByHalves() {
   const letters = g => ({
     label: g.split('').join(' '), spoken: g.split('').join(', '),
     act: () => push({ items: () => g.split('').map(l => ({ label: l, act: () => addLetter(l) })) }),
@@ -739,6 +822,7 @@ function commitTouch() {
   if (!S.touch && camState === 'on' && view === 'menu') return;
   const isLow = low.height && y >= low.top - 4;
   if (isLow) gesture(x < innerWidth / 2 ? 'bottom' : 'stop', view === 'menu' && bottom.pair && x < innerWidth / 2 ? (x < innerWidth / 4 ? 0 : 1) : -1);
+  else if (view === 'menu' && current().keys) tapKey(x, y);
   else if (view === 'menu' && duo() && onGrid()) tapCell(x, y);
   else {
     const side = x < innerWidth / 2 ? 0 : 1;

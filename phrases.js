@@ -221,6 +221,22 @@ const SECRET = { label: 'Math et Dessins', items: [
 const LETTER_GROUPS = ['EAIS', 'NTRU', 'OLDC', 'MPVQ'];
 const RARE_LETTERS = 'GBFHJXYZKW';
 
+/* Clavier à toucher : trois lignes par page. */
+const KEYS = {
+  abc: ['A Z E R T Y U I O P', 'Q S D F G H J K L M', "W X C V B N ' É È À Ç"],
+  num: ['1 2 3 4 5', '6 7 8 9 0', ', . : / + - = % € °'],
+  pun: ['. , ? ! …', ": ; ' - \"", '( ) @ & /'],
+  smi: ['😀 😂 😍 😘 🥰', '😉 😎 😢 😭 😡', '👍 👎 🙏 😴 💕'],
+};
+/* Les trois options du bas ; celle qui est ouverte devient « ABC ». */
+const KEY_PAGES = [['num', '123', 'Chiffres'], ['pun', '? ! ,', 'Ponctuation'], ['smi', '😀', 'Smileys']];
+/* Un smiley n'est pas lu au milieu d'une phrase ; envoyé seul, il est dit avec ces mots. */
+const SMILEYS = {
+  '😀': 'Je souris.', '😂': 'Je rigole.', '😍': 'Je suis amoureux.', '😘': 'Bisou.', '🥰': 'Je suis plein d’amour.',
+  '😉': 'Clin d’œil.', '😎': 'Trop cool.', '😢': 'Je suis triste.', '😭': 'Je pleure.', '😡': 'Je suis en colère.',
+  '👍': 'D’accord.', '👎': 'Pas d’accord.', '🙏': 'Merci.', '😴': 'J’ai sommeil.', '💕': 'Je t’aime.',
+};
+
 /* Phrases d'anciennes versions, retirées depuis : sert à reconnaître celles que la famille a ajoutées. */
 const RETIRED = [
   "Je voudrais parler de la suite, et de ce que je souhaite.",
@@ -279,8 +295,8 @@ const RETIRED = [
 
 /* Mots proposés pendant l'épellation, du plus probable au moins probable. */
 const WORDS = (
-  'je tu il elle on nous vous ils le la les un une des de du dans sur avec pour pas plus et ou mais ' +
-  'est suis es sont ai as a avons avez ont veux veut voudrais peux peut fais fait vais va aller venir ' +
+  'ça je tu il elle on nous vous ils le la les un une des de du dans sur avec pour pas plus et ou mais ' +
+  'est être même suis es sont ai as a avons avez ont veux veut voudrais peux peut fais fait vais va aller venir ' +
   'maman papa frère sœur cousin cousine enfant enfants famille ami amis bébé chat chien ' +
   'mal douleur tête cou dos ventre bras jambe pied main bouche gorge yeux nez oreille dent peau ' +
   'eau café thé jus soupe manger boire glace compote chocolat pain ' +
