@@ -201,6 +201,22 @@ const WEDDING = [
 ];
 const WAIT = { label: 'Un instant', icon: 'instant', say: "Un instant, s'il vous plaît.", stay: 4000 };
 
+/*
+ * Dossier privé, ouvert depuis les réglages seulement. Humour d'adulte, en mots uniquement.
+ * Ces phrases ne vont ni dans « Souvent », ni dans les favoris, ni dans la liste à modifier.
+ * {elle} : le prénom de sa copine s'il est enregistré dans la tablette, sinon « Ma chérie ».
+ */
+const SECRET = { label: 'Math et Dessins', items: [
+  { label: 'Un film de paf', icon: 'projecteur', say: 'Je veux voir un film de paf.' },
+  { label: 'Tu sais ce que je veux', icon: 'copine', say: '{elle}, tu sais ce que je veux.' },
+  { label: 'Montre tes fesses', icon: 'magnifique', say: "{elle}, montre-moi tes fesses. C'est bon pour mon moral." },
+  { label: 'Strip-tease', icon: 'musique', say: "{elle}, un petit strip-tease ? Moi, je suis déjà allongé." },
+  { label: 'Sortez tous', icon: 'seul', say: 'Sortez tous et fermez la porte. On a des maths à réviser.' },
+  { label: 'Plus bas', icon: 'massage', say: 'Un massage, oui. Mais plus bas. Encore plus bas.' },
+  { label: 'À ton tour', icon: 'rire', say: 'Moi, je suis déjà presque à poil. À ton tour.' },
+  { label: 'Nuit de noces', icon: 'redresser', say: 'Vivement la nuit de noces. En plus, mon lit monte et descend tout seul.' },
+] };
+
 /* Lettres groupées de la plus fréquente à la plus rare en français. */
 const LETTER_GROUPS = ['EAIS', 'NTRU', 'OLDC', 'MPVQ'];
 const RARE_LETTERS = 'GBFHJXYZKW';

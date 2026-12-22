@@ -437,7 +437,7 @@ function sayItem(item) {
   const follow = item.children && item.children.length
     ? nextChoices(item)
     : FOLLOW[item.follow || (item.pain && 'pain')];
-  const wrong = { label: "Ce n'est pas ça", icon: 'non', act: notThat };
+  const wrong = item.secret ? { label: 'Une autre', icon: 'suivant', act: goBack } : { label: "Ce n'est pas ça", icon: 'non', act: notThat };
   stack.push({
     after: true, trail: [], guiding: ['care', 'mucus'].includes(item.follow), header: () => item.say, said: item,
     items: () => (follow || [{ label: 'Répéter', icon: 'repeter', act: () => sayItem(item) }, wrong]),
@@ -479,7 +479,7 @@ function placeFavs(list) {
 }
 const saveFavs = () => Store.set('favoris', favs);
 const followUps = new Set(Object.values(FOLLOW).flat());
-const canFav = x => !!x.say && !x.stay && !followUps.has(x);
+const canFav = x => !!x.say && !x.stay && !x.secret && !followUps.has(x);
 const isFav = x => favs.some(f => f.say === x.say);
 
 const allPhrases = list => list.flatMap(x => [x, ...(x.children ? allPhrases(x.children) : [])]);
@@ -972,6 +972,15 @@ $('start').addEventListener('click', () => {
   wake();
 });
 
+/* Dossier privé : ouvert par l'aidant depuis les réglages, puis il choisit comme d'habitude. */
+function openSecret() {
+  const known = allPhrases(menu).find(x => x.was === NAMED.p && x.label !== 'Ma copine');
+  const name = known ? known.label : 'Ma chérie';
+  const items = SECRET.items.map(x => ({ ...x, say: x.say.replace('{elle}', name), secret: true }));
+  closePanel();
+  push({ title: SECRET.label, items: () => items });
+}
+
 function openYesNo() {
   push({ yesno: true, items: () => YES_NO, bottom: DONT_KNOW });
 }
@@ -1077,6 +1086,7 @@ function openSettings() {
       button('Modifier les favoris', editFavs)),
     el('div', { className: 'row' }, el('span', {}, 'Bouton « Souvent » : ses demandes sont comptées dans cette tablette. À effacer après vos essais.'),
       button(usage.length ? 'Effacer le compte' : 'Rien à effacer', e => { usage = []; lastUse = null; saveUsage(); e.currentTarget.textContent = 'Effacé'; })),
+    el('div', { className: 'row' }, el('span', {}, SECRET.label), button('Ouvrir', openSecret)),
   );
 }
 
