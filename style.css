@@ -27,6 +27,11 @@ i { font-style: normal; } u { text-decoration: none; }
 #bar .switch button { height: 42px; padding: 0 16px; border-radius: 8px; color: var(--ink); }
 #bar .switch button[aria-pressed=true] { background: var(--ink); color: var(--dark); font-weight: 600; }
 #pick.idle { opacity: .4; }
+#bar #sound { flex: none; display: flex; align-items: center; justify-content: center; gap: 7px; width: 92px; border-radius: 10px; background: var(--ink); color: var(--dark); font-weight: 600; }
+#bar #sound[aria-pressed=false] { background: var(--alert); }
+#sound svg { width: 22px; height: 22px; }
+#sound .on, #sound .off { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display: none; }
 #gear { flex: none; overflow: hidden; }
 #bar small { font-size: 14px; opacity: .75; }
 #gear i { position: absolute; left: 0; right: 0; bottom: 8px; height: 3px; background: var(--ink); transform: scaleX(0); transform-origin: left; }
@@ -157,12 +162,12 @@ input, textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; b
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 @media (max-width: 1360px) { #bar small { display: none; } }
-@media (max-width: 1000px) { #bar { font-size: 15px; } #bar .switch button { padding: 0 11px; } }
+@media (max-width: 1100px) { #bar { font-size: 15px; gap: 12px; } #bar .switch button { padding: 0 11px; } #bar #sound { width: 84px; } }
 @media (orientation: portrait) {
   #where { display: none; }
   #bar { flex-wrap: wrap; justify-content: space-between; align-content: center; height: 112px; gap: 4px 12px; }
-  #gear { order: 1; } #cam { order: 2; } #input { order: 3; } #pick { order: 4; }
-  #ask { width: calc(100% - 110px); }
+  #sound, #gear { order: 1; } #cam { order: 2; } #input { order: 3; } #pick { order: 4; }
+  #ask { width: calc(100% - 210px); }
   .zone .label { font-size: min(7.2vw, 9vh); }
   .zone .say { font-size: 3.4vw; }
   .zone.many .row-item, .has-message .zone.many .row-item { --s: min(5.4vw, calc(30vh / var(--n))); }

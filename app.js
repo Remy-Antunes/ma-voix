@@ -34,6 +34,7 @@ const DEFAULTS = {
   dwell: 900,       // durée à tenir la tête (ms)
   touchHold: 0,     // durée minimale du toucher (ms)
   images: true,     // montrer les dessins à côté des mots
+  sound: true,      // son coupé : seuls l'appel et les phrases urgentes s'entendent
   read: true,       // lire les choix à voix basse
   rate: 0.95,
   scan: 3000,       // pause entre deux choix en mode « un seul geste »
@@ -71,12 +72,19 @@ function loadMenu() {
 /* ---------- Voix et sons ---------- */
 
 const Voice = {
-  id: 0, done: null, timer: 0, keep: null,
+  id: 0, done: null, timer: 0, keep: null, loud: false,
 
-  speak(text, { quiet = false, then = null } = {}) {
+  /* loud : s'entend même quand le son est coupé */
+  speak(text, { quiet = false, loud = false, then = null } = {}) {
     this.stop();
     const id = this.id;
     this.done = then;
+    this.loud = loud;
+    if (!S.sound && !loud) {
+      // Muet : l'écran reste le temps de lire la phrase.
+      this.timer = setTimeout(() => this.finish(id), quiet ? 400 : 1200 + text.length * 60);
+      return;
+    }
     // Certains navigateurs oublient de signaler la fin : délai de secours.
     this.timer = setTimeout(() => this.finish(id), 2500 + text.length * 130);
     if (!window.speechSynthesis) return;
@@ -379,6 +387,14 @@ function act(item) {
   sayItem(item);
 }
 
+/* Après une phrase qui a un sous-menu : la demande la plus utile, puis le reste. */
+function nextChoices(item) {
+  const first = item.children.find(x => x.first) || item.children[0];
+  const rest = item.children.filter(x => x !== first);
+  if (rest.length < 2) return [first, ...rest];
+  return [first, { label: 'Montrer où', icon: 'montrer', title: item.label, children: rest }];
+}
+
 function sayItem(item) {
   if (item.stay) {
     setView('answer');
@@ -394,8 +410,8 @@ function sayItem(item) {
   }
   if (current().after) stack.pop();
   // « J'ai mal » est dit tout de suite ; l'endroit se précise ensuite, si l'on veut.
-  const follow = item.children
-    ? [FOLLOW.pain[1], { label: 'Montrer où', icon: 'montrer', title: item.label, children: item.children }]
+  const follow = item.children && item.children.length
+    ? nextChoices(item)
     : FOLLOW[item.follow || (item.pain && 'pain')];
   const wrong = { label: "Ce n'est pas ça", icon: 'non', act: notThat };
   stack.push({
@@ -408,7 +424,7 @@ function sayItem(item) {
   const after = () => { if (follow || !duo()) readChoices(); else armIdle(); };
   if (item.alert) {
     beep(3);
-    stepTimer = setTimeout(() => Voice.speak(item.say, { then: () => Voice.speak(item.say, { then: after }) }), 1100);
+    stepTimer = setTimeout(() => Voice.speak(item.say, { loud: true, then: () => Voice.speak(item.say, { loud: true, then: after }) }), 1100);
   } else {
     Voice.speak(item.say, { then: after });
   }
@@ -436,7 +452,7 @@ function startAlarm(text) {
     if (view !== 'alarm') return;
     if (now() > alarmEnd) return goHome();
     beep(4);
-    stepTimer = setTimeout(() => Voice.speak(text, { then: () => { stepTimer = setTimeout(ring, 2500); } }), 1500);
+    stepTimer = setTimeout(() => Voice.speak(text, { loud: true, then: () => { stepTimer = setTimeout(ring, 2500); } }), 1500);
   };
   ring();
 }
@@ -654,6 +670,21 @@ $('pick').addEventListener('click', e => {
 });
 showInput();
 
+/* Bandeau : le son. */
+function showSound() {
+  $('sound').setAttribute('aria-pressed', String(S.sound));
+  $('sound').querySelector('span').textContent = S.sound ? 'Son' : 'Muet';
+}
+$('sound').addEventListener('click', () => {
+  S.sound = !S.sound;
+  saveSettings();
+  showSound();
+  // On coupe la phrase en cours sans perdre la suite ; un appel ou une urgence continue.
+  if (!S.sound && !Voice.loud && window.speechSynthesis) speechSynthesis.cancel();
+  if (S.sound && !Voice.done && view !== 'alarm') Voice.speak('Son activé.', { quiet: true });
+});
+showSound();
+
 /* ---------- Démarrage ---------- */
 
 let wakeLock = null;
@@ -769,7 +800,7 @@ function openSettings() {
     choice('Lire les choix à voix haute', 'read', [[true, 'Oui'], [false, 'Non']]),
     choice('Vitesse de la voix', 'rate', [[0.8, 'Lente'], [0.95, 'Normale'], [1.15, 'Rapide']]),
     el('div', { className: 'row' }, el('span', {}, 'Vérifier le son'),
-      button('Essayer la voix', () => Voice.speak('Bonjour, voici ma voix.'))),
+      button('Essayer la voix', () => Voice.speak('Bonjour, voici ma voix.', { loud: true }))),
     choice('Écran de repos après', 'rest', [[60, '1 min'], [180, '3 min'], [0, 'Jamais']]),
     el('h2', {}, 'Phrases'),
     el('div', { className: 'row' }, el('span', {}, 'Ajouter des prénoms, changer ou retirer des phrases'),
@@ -924,7 +955,7 @@ function editItem(path, i, folder = false) {
     note,
     el('div', { className: 'row' },
       button('Enregistrer', save, 'main'),
-      hasSay ? button('Écouter', () => Voice.speak(say.value)) : null,
+      hasSay ? button('Écouter', () => Voice.speak(say.value, { loud: true })) : null,
       i < 0 ? null : button(it.children ? 'Supprimer la catégorie et son contenu' : 'Supprimer', e => {
         if (e.currentTarget.dataset.sure) { list.splice(i, 1); saveMenu(); editList(path); return; }
         e.currentTarget.dataset.sure = '1';

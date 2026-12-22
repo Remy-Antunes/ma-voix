@@ -71,6 +71,8 @@ const PICS = (() => {
   const screen = b(6, 10, 88, 58, W, 3) + b(12, 16, 76, 46, t, 0) + f('M42 28v22l19-11Z', W) + l('M50 68v14M32 90 50 80 68 90', w, 6);
   const phone = b(24, 4, 52, 92, W, 9) + b(29, 12, 42, 74, t, 3) + `<svg x="29" y="26" width="42" height="60" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice">${woman}</svg>`;
 
+  const drip = (c, d) => l('M50 12V5', w, 6) + b(26, 10, 48, 56, W, 9) + b(31, 32, 38, 29, c, 5) + f('M54 32h10a5 5 0 0 1 5 5v19a5 5 0 0 1-5 5H54Z', d) + l('M50 66v12', w, 6) + at(37, 76, .26, drop(c, d));
+
   const line = (d, c = W, n = 11) => l(d, c, n);
   const yes = o(50, 50, 44, T) + f('M50 6a44 44 0 0 1 0 88c24-22 24-66 0-88Z', t) + line('M28 52 44 68 74 34', W, 11);
   const no = o(50, 50, 44, R) + f('M50 6a44 44 0 0 1 0 88c24-22 24-66 0-88Z', r) + line('M34 34 66 66M66 34 34 66', W, 11);
@@ -115,14 +117,14 @@ const PICS = (() => {
     // Douleur
     tete: body + spot(50, 12), cou: body + spot(50, 25), dos: back + spot(50, 48), ventre: body + spot(50, 56), gorge: head() + hair(H) + spot(38, 72),
     membre: body + spot(28, 57) + spot(41, 84), ailleurs: body + at(58, 0, .42, o(50, 50, 46, S) + at(0, 7, 1, mark('?'))), vertige: head() + l('M55 40c0-5-8-5-8 2 0 9 16 9 17-2 1-14-20-18-27-5-7 14 4 27 18 26', r, 6),
-    peu: body + `<circle cx="50" cy="45" r="7" fill="${S}"/>`, fort: f('M58 2 18 56h26L36 98l46-58H54Z', S) + f('M58 2 54 40h28L36 98l12-46H42Z', s), montrer: body + spot(50, 45) + turn(-38, at(62, 52, .42, hand), 80, 76),
+    peu: body + `<circle cx="50" cy="45" r="7" fill="${S}"/>`, antidouleur: drip(R, r) + l('M72 82h22M83 71v22', W, 7), fort: f('M58 2 18 56h26L36 98l46-58H54Z', S) + f('M58 2 54 40h28L36 98l12-46H42Z', s), montrer: body + spot(50, 45) + turn(-38, at(62, 52, .42, hand), 80, 76),
     // Position
     redresser: bedUp + arrow(66, 46, 10, R), abaisser: bedFlat + arrow(58, 8, 42, R), tourner: bedFlat + l('M34 34a22 20 0 0 1 44 0', R, 8) + l('M66 26 78 36 87 23', R, 8),
     remonter: bedFlat + l('M80 34H46M58 22 46 34 58 46', R, 8), oreiller: f('M10 34q-6-12 8-12 32 7 64 0 14 0 8 12-6 18 0 36 6 12-8 12-32-7-64 0-14 0-8-12 6-18 0-36Z', W) + f('M90 34q-6 18 0 36 6 12-8 12-32-7-64 0 50-14 72-48Z', w), dormir: moon,
     // Santé
     respire: l('M50 6v26M50 32 38 44M50 32 62 44', W, 7) + f('M43 38C26 34 12 58 11 82c0 12 18 9 32-2Z', R) + f('M57 38c17-4 31 20 32 44 0 12-18 9-32-2Z', r), etouffe: head(R, r) + hair(H) + l('M26 88 74 74', W, 10),
     vomir: f('M6 40h88c0 32-18 48-44 48S6 72 6 40Z', W) + f('M94 40c0 32-18 48-44 48 20-8 26-26 26-48Z', w) + o(50, 40, 44, T, 10) + o(50, 40, 34, t, 6), angoisse: head() + l('M38 38c8-12 18 10 26-4M36 50c10-12 20 10 32-6M42 26c8-6 12 4 20-2', r, 5),
-    soulage: head(P, p) + hair(H) + l('M2 62q-1-6-1-6', W, 1) + at(-2, 58, .3, star(20, 30, 28, S)), soignants: nurse, medecin: doctor,
+    calmant: drip(T, t) + l('M72 82h22M83 71v22', W, 7), soulage: head(P, p) + hair(H) + l('M2 62q-1-6-1-6', W, 1) + at(-2, 58, .3, star(20, 30, 28, S)), soignants: nurse, medecin: doctor,
     empire: b(8, 8, 84, 84, W, 6) + l('M22 28 42 46 54 38 76 70', r, 8) + l('M76 50v20H57', r, 8), expliquer: bubble(W, at(0, 0, 1, mark('?'))), refus: hand + l('M10 90 90 10', R, 11), suite: path,
     // Toilette
     creme: tube, gratter: hand + l('M80 24q8 6 0 12t0 12M90 24q8 6 0 12t0 12', R, 5), yeux: f('M4 50Q50 2 96 50 50 98 4 50Z', W) + o(50, 50, 22, t) + f('M50 28a22 22 0 0 1 0 44Z', T) + o(50, 50, 10, K) + o(57, 43, 4.5, W),

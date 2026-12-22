@@ -8,6 +8,7 @@
  *   label    : texte court affiché (et lu à voix basse)
  *   say      : phrase complète prononcée
  *   children : sous-menu ; avec « say », la phrase est dite d'abord
+ *   first    : dans ce cas, proposé tout de suite, en un seul geste
  *   icon     : nom du dessin (voir images.js)
  *   alert    : signal sonore, puis phrase répétée deux fois
  *   call     : appel sonore jusqu'à ce que quelqu'un touche l'écran
@@ -19,7 +20,7 @@
  */
 /* À augmenter dès que DEFAULT_MENU change : la tablette reprend alors le nouveau menu
  * et y remet les phrases ajoutées par la famille. Toute phrase supprimée va dans RETIRED. */
-const MENU_VERSION = 7;
+const MENU_VERSION = 8;
 
 const DEFAULT_MENU = [
   // À gauche : ce dont il a besoin le plus souvent, au plus près.
@@ -31,8 +32,9 @@ const DEFAULT_MENU = [
     { label: 'Du papier', icon: 'papier', say: "J'ai besoin de papier pour ma bouche." },
   ] },
 
-  // Dit « J'ai mal » tout de suite, puis propose « Très fort » ou « Montrer où ».
+  // Dit « J'ai mal » tout de suite, puis propose « Plus de morphine » ou « Montrer où ».
   { label: "J'ai mal", icon: 'mal', say: "J'ai mal.", children: [
+    { label: 'Plus de morphine', icon: 'antidouleur', say: "Je voudrais plus de morphine, s'il vous plaît.", alert: true, first: true },
     { label: 'Tête', icon: 'tete', say: "J'ai mal à la tête.", follow: 'pain' },
     { label: 'Cou', icon: 'cou', say: "J'ai mal au cou.", follow: 'pain' },
     { label: 'Dos', icon: 'dos', say: "J'ai mal au dos.", follow: 'pain' },
@@ -57,7 +59,10 @@ const DEFAULT_MENU = [
     { label: 'Je respire mal', icon: 'respire', say: "J'ai du mal à respirer. Il faut m'aider tout de suite.", alert: true, often: true },
     { label: "Je m'étouffe", icon: 'etouffe', say: "Je m'étouffe. Il faut m'aider tout de suite.", alert: true, often: true },
     { label: 'Envie de vomir', icon: 'vomir', say: "J'ai envie de vomir.", alert: true },
-    { label: 'Angoissé', icon: 'angoisse', say: "Je suis angoissé. J'ai besoin de quelque chose pour me calmer." },
+    { label: 'Angoissé', icon: 'angoisse', say: 'Je suis angoissé.', children: [
+      { label: "Plus d'anxiolytique", icon: 'calmant', say: "Je voudrais plus d'anxiolytique, s'il vous plaît.", alert: true, first: true },
+      { label: 'Rassure-moi', icon: 'main', say: 'Reste près de moi et rassure-moi.' },
+    ] },
     { label: 'Soulagé', icon: 'soulage', say: "Je suis soulagé. Je n'ai pas besoin de plus de médicament." },
     { label: 'Soignants', icon: 'soignants', children: [
       { label: "L'infirmière", icon: 'soignants', say: "Je voudrais voir l'infirmière." },
@@ -157,7 +162,7 @@ const CALL = { label: 'Appeler', icon: 'appeler', call: true, say: "Venez me voi
 
 /* Suites proposées en un seul geste après une phrase. */
 const FOLLOW = {
-  // Douleur : à quel point ? « Très fort » sert aussi après « J'ai mal ».
+  // Douleur : à quel point ?
   pain: [
     { label: 'Un peu', icon: 'peu', say: "C'est supportable." },
     { label: 'Très fort', icon: 'fort', say: "C'est très fort. Il me faut quelque chose contre la douleur.", alert: true },
@@ -196,6 +201,7 @@ const RARE_LETTERS = 'GBFHJXYZKW';
 
 /* Phrases d'anciennes versions, retirées depuis : sert à reconnaître celles que la famille a ajoutées. */
 const RETIRED = [
+  "Je suis angoissé. J'ai besoin de quelque chose pour me calmer.",
   "Oui.",
   "Non.",
   "Attends, laisse-moi un peu de temps.",
