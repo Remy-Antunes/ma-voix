@@ -73,6 +73,9 @@ const PICS = (() => {
   const flowers = l('M50 92 30 42M50 92V34M50 92 72 44', t, 5) + flower(28, 34, .95, R, S) + flower(72, 36, .95, W, S) + flower(50, 22, 1, S, r) + f('M34 60h32L56 96H44Z', W) + f('M52 60h14L56 96h-4Z', w);
   const tube = turn(28, f('M32 6h36l-4 60H36Z', W) + f('M54 6h14l-4 60H52Z', w) + b(33, 26, 34, 18, T, 0) + b(41, 68, 18, 16, t, 3) + b(29, 2, 42, 7, w, 2));
   const windowPic = b(12, 8, 76, 78, W, 3) + b(19, 15, 62, 64, T, 0) + o(62, 32, 9, S) + f('M19 64 38 44l16 16 10-9 17 15v13H19Z', t) + l('M50 12v70M16 47h68', W, 6) + b(6, 84, 88, 8, w, 3);
+  const shutter = x => b(x, 11, 23, 72, S, 3) + l(`M${x + 6} 22h11M${x + 6} 33h11M${x + 6} 44h11M${x + 6} 55h11M${x + 6} 66h11`, s, 5);
+  const openShutters = b(27, 9, 46, 76, W, 3) + b(32, 14, 36, 66, T, 0) + o(57, 31, 8, W) + f('M32 64 45 48l23 20v12H32Z', t) + l('M50 12v70', W, 5) + shutter(2) + shutter(75) + b(20, 86, 60, 7, w, 2);
+  const closedShutters = b(20, 5, 60, 82, W, 3) + shutter(26) + shutter(51) + b(12, 87, 76, 7, w, 2);
   const openWindow = b(24, 10, 52, 76, T, 0) + o(56, 30, 8, S) + f('M24 66 42 48l34 24v14H24Z', t) + f('M24 10 4 2v92l20-8Z', W) + f('M76 10 96 2v92l-20-8Z', W) + f('M19 17 9 13v32l10-1ZM19 52l-10 1v30l10-4ZM81 17l10-4v32l-10-1ZM81 52l10 1v30l-10-4Z', t) + b(20, 84, 60, 7, w, 2);
   const path = f('M0 100V66q26-12 50-4t50-2v40Z', t) + o(68, 34, 17, S) + f('M42 100C46 84 66 78 56 70c-6-5-2-7 4-8h4c-2 4-3 5 2 9 12 9 4 20 2 29Z', W) + l('M16 26q6-8 12 0 6-8 12 0', W, 4);
   const screen = b(6, 10, 88, 58, W, 3) + b(12, 16, 76, 46, t, 0) + f('M42 28v22l19-11Z', W) + l('M50 68v14M32 90 50 80 68 90', w, 6);
@@ -140,7 +143,7 @@ const PICS = (() => {
     selles: f('M10 26 36 12q14 12 28 0l26 14-8 24-12-4v44H30V46l-12 4Z', T) + f('M64 12l26 14-8 24-12-4v44H56c8-30 8-50 8-78Z', t), bas: body + spot(50, 66),
     laver: l('M18 94V22c0-20 34-20 34 0v6', w, 7) + f('M30 42a22 18 0 0 1 44 0Z', W) + l('M34 54v8M52 54v8M70 54v8M34 74v8M52 74v8M70 74v8', T, 6), massage: b(40, 44, 20, 24, p, 0) + o(50, 30, 19, H, 23) + f('M2 100C4 72 26 64 50 64s46 8 48 36Z', P) + f('M62 65c22 2 34 12 36 35H72Z', p) + l('M12 66 34 76M10 78 32 84M88 66 66 76M90 78 68 84', W, 8),
     // Chambre
-    chaud: thermo(22, R) + at(56, 4, .42, sun), froid: thermo(56, t) + rays(80, 28, 0, 16, T, 6, 5), fenetre: openWindow, film: screen,
+    chaud: thermo(22, R) + at(56, 4, .42, sun), froid: thermo(56, t) + rays(80, 28, 0, 16, T, 6, 5), fenetre: openWindow, volets_ouverts: openShutters, volets_fermes: closedShutters, film: screen,
     projecteur: b(4, 38, 62, 42, W, 7) + b(44, 38, 22, 42, w, 7) + o(52, 58, 14, t) + o(52, 58, 7, T) + f('M70 52 98 28v64L70 66Z', S, 'opacity=".85"') + b(14, 80, 10, 8, w, 2) + b(46, 80, 10, 8, w, 2),
     musique: l('M34 74V22L80 12v52', W, 8) + f('M34 18 80 8v18L34 36Z', W) + o(24, 76, 14, S, 11) + o(70, 66, 14, S, 11), photos: turn(-7, b(10, 14, 72, 66, w, 3)) + turn(5, b(18, 20, 72, 66, W, 3) + b(25, 27, 58, 44, T, 0) + o(68, 40, 7, S) + f('M25 71V60l16-16 14 14 9-7 19 20Z', t)),
     eteindre: l('M31 26a34 34 0 1 0 38 0', W, 10) + l('M50 10v36', R, 10), clair: bulb(S, s) + rays(50, 43, 36, 47, S, 8, 5).replace(/^/, ''), sombre: bulb('#5d6f6d', '#465654') + at(58, 2, .4, moon),

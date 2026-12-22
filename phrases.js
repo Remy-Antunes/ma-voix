@@ -19,7 +19,7 @@
  */
 /* À augmenter dès que DEFAULT_MENU change : la tablette reprend alors le nouveau menu
  * et y remet les phrases ajoutées par la famille. Toute phrase supprimée va dans RETIRED. */
-const MENU_VERSION = 11;
+const MENU_VERSION = 12;
 
 const DEFAULT_MENU = [
   // À gauche : ce dont il a besoin le plus souvent, au plus près.
@@ -85,7 +85,11 @@ const DEFAULT_MENU = [
   { label: 'Ma chambre', icon: 'chambre', children: [
     { label: 'Plus chaud', icon: 'chaud', say: "J'ai froid. Mettez la clim plus chaude." },
     { label: 'Moins chaud', icon: 'froid', say: "J'ai chaud. Mettez la clim moins chaude." },
-    { label: 'La fenêtre', icon: 'fenetre', say: "Je voudrais qu'on ouvre la fenêtre, ou qu'on la ferme si elle est ouverte." },
+    { label: 'Fenêtre, volets', icon: 'fenetre', children: [
+      { label: 'La fenêtre', icon: 'fenetre', say: "Je voudrais qu'on ouvre la fenêtre, ou qu'on la ferme si elle est ouverte.", often: true },
+      { label: 'Ouvrir les volets', icon: 'volets_ouverts', say: "Je voudrais qu'on ouvre les volets." },
+      { label: 'Fermer les volets', icon: 'volets_fermes', say: "Je voudrais qu'on ferme les volets." },
+    ] },
     { label: 'Film, musique', icon: 'film', children: [
       { label: 'Projecteur', icon: 'projecteur', say: "Je voudrais regarder quelque chose au vidéoprojecteur." },
       { label: 'Musique', icon: 'musique', say: 'Je voudrais écouter de la musique.' },
