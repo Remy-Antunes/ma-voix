@@ -18,7 +18,7 @@
  */
 /* À augmenter dès que DEFAULT_MENU change : la tablette reprend alors le nouveau menu
  * et y remet les phrases ajoutées par la famille. Toute phrase supprimée va dans RETIRED. */
-const MENU_VERSION = 4;
+const MENU_VERSION = 5;
 
 const DEFAULT_MENU = [
   // À gauche : ce dont il a besoin le plus souvent, au plus près.
@@ -98,8 +98,9 @@ const DEFAULT_MENU = [
     { label: "Je t'aime", icon: '❤️', say: "Je t'aime." },
     { label: "Merci d'être là", icon: '🤗', say: "Merci d'être là." },
     { label: 'Prends ma main', icon: '🤝', say: 'Prends ma main.' },
-    { label: 'Reste avec moi', icon: '🪑', say: 'Reste avec moi.' },
-    { label: 'Voir quelqu’un', icon: '👪', children: [
+    { label: 'Stop', icon: '🛑', say: "Stop. Arrêtez, s'il vous plaît.", alert: true },
+    { label: 'Voir quelqu’un', icon: '👪', often: true, children: [
+      { label: 'Ma copine', icon: '💞', say: 'Je voudrais voir ma copine.', often: true },
       { label: 'Maman', icon: '👩', say: 'Je voudrais voir maman.' },
       { label: 'Papa', icon: '👨', say: 'Je voudrais voir papa.' },
       { label: 'Mon frère', icon: '👦', say: 'Je voudrais voir mon frère.' },
@@ -108,7 +109,7 @@ const DEFAULT_MENU = [
       { label: 'Appel vidéo', icon: '📱', say: 'Je voudrais faire un appel vidéo. Proposez-moi des prénoms.' },
     ] },
     { label: 'Discuter', icon: '💬', say: "J'ai envie de parler avec vous." },
-    { label: 'Stop', icon: '🛑', say: "Stop. Arrêtez, s'il vous plaît.", alert: true },
+    { label: 'Reste avec moi', icon: '🪑', say: 'Reste avec moi.' },
     { label: 'Autre chose', icon: '➡️', children: [
       { label: 'Épeler un mot', icon: '🔤', spell: true, often: true },
       { label: 'Important', icon: '❗', say: "J'ai quelque chose d'important à dire. Prenez le temps de m'écouter.", often: true },
