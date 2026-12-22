@@ -55,7 +55,7 @@ function loadMenu() {
   let added = 0;
   walk(saved, '', (x, name) => {
     if (!x.say || x.call || known.has(x.say)) return;
-    (lists.get(name) || lists.get('Voir quelqu’un')).push(x);
+    (lists.get(name) || lists.get(name === 'Famille' ? 'Voir quelqu’un' : 'Autre chose')).push(x);
     added++;
   });
   if (added) { Store.set('phrases2', fresh); Store.set('phrasesVersion', MENU_VERSION); }
@@ -155,8 +155,19 @@ function setView(v) {
   clearTimeout(stepTimer);
 }
 
+/*
+ * Coupe là où les deux côtés seront utilisés aussi souvent l'un que l'autre :
+ * un choix fréquent s'atteint alors en moins de gestes. Jamais plus de 4 lignes
+ * par côté pour un écran de 8 choix.
+ */
+const weight = list => list.reduce((s, x) => s + (x.often ? 2.5 : 1), 0);
 function split(list, cut) {
-  const c = cut || Math.ceil(list.length / 2);
+  let c = cut;
+  if (!c) {
+    c = Math.ceil(list.length / 2);
+    const most = Math.max(MAX / 2, c), gap = n => Math.abs(weight(list.slice(0, n)) - weight(list.slice(n)));
+    for (let n = 1; n < list.length; n++) if (n <= most && list.length - n <= most && gap(n) < gap(c)) c = n;
+  }
   return [list.slice(0, c), list.slice(c)];
 }
 
@@ -177,7 +188,7 @@ function bottomItem(f) {
 
 const typo = s => s.replace(/'/g, '’');
 
-function zone(group, i, header) {
+function zone(group, i, header, rows) {
   const cls = 'zone' + (i ? ' r' : '');
   const icon = x => (S.icons && x.icon ? el('span', { className: 'icon' }, x.icon) : null);
   const label = x => el('span', { className: 'label' }, typo(x.label));
@@ -188,7 +199,7 @@ function zone(group, i, header) {
     return el('div', { className: cls }, fill, icon(x), label(x), say);
   }
   const z = el('div', { className: cls + ' many' }, fill, ...group.map(x => el('div', { className: 'row-item' }, icon(x), label(x))));
-  z.style.setProperty('--n', group.length);
+  z.style.setProperty('--n', rows);
   return z;
 }
 
@@ -206,7 +217,7 @@ function render() {
   $('message').hidden = !header;
   $('menu').classList.toggle('has-message', !!header);
   $('menu').classList.toggle('scanning', !duo());
-  $('zones').replaceChildren(...halves.filter(g => g.length).map((g, i) => zone(g, i, header)));
+  $('zones').replaceChildren(...halves.filter(g => g.length).map((g, i) => zone(g, i, header, Math.max(halves[0].length, halves[1].length))));
   $('other').lastElementChild.textContent = typo(bottom.label);
   $('where').textContent = f.title || '';
   $('other').classList.remove('picked');
@@ -219,7 +230,7 @@ function render() {
 function armIdle() {
   clearTimeout(idleTimer);
   if (view !== 'menu' || !duo()) return; // en mode « un seul geste », le défilement gère la fin
-  if (current().after) idleTimer = setTimeout(goHome, 20000);
+  if (current().after) idleTimer = setTimeout(goHome, current().guiding ? 180000 : 20000);
   else if (S.rest) idleTimer = setTimeout(rest, S.rest * 1000);
 }
 
@@ -273,7 +284,7 @@ function scanNext() {
   scanPos++;
   if (scanPos >= scanTargets().length) {
     scanPos = 0;
-    if (++scanLoops >= (current().after ? 1 : 2)) return goHome();
+    if (++scanLoops >= (current().guiding ? 10 : current().after ? 1 : 2)) return goHome();
   }
   markScan();
   readChoices();
@@ -342,8 +353,9 @@ function gesture(dir) {
 
 function act(item) {
   if (item.act) return item.act();
-  if (item.children) return push({ title: item.label, items: () => item.children });
+  if (item.children && !item.say) return push({ title: item.title || item.label, items: () => item.children });
   if (item.spell) return openSpelling();
+  if (item.yesno) return openYesNo();
   if (item.call) return startAlarm(item.say);
   sayItem(item);
 }
@@ -361,15 +373,19 @@ function sayItem(item) {
     return;
   }
   if (current().after) stack.pop();
+  // « J'ai mal » est dit tout de suite ; l'endroit se précise ensuite, si l'on veut.
+  const follow = item.children
+    ? [FOLLOW.pain[1], { label: 'Montrer où', icon: '👉', title: item.label, children: item.children }]
+    : FOLLOW[item.follow || (item.pain && 'pain')];
   const wrong = { label: "Ce n'est pas ça", icon: '❌', act: notThat };
   stack.push({
-    after: true, trail: [], header: () => item.say,
-    items: () => (item.pain ? PAIN_LEVELS : [{ label: 'Répéter', icon: '🔊', act: () => sayItem(item) }, wrong]),
-    bottom: item.pain ? wrong : { label: 'Terminé', icon: '✔️', act: goHome },
+    after: true, trail: [], guiding: ['care', 'mucus'].includes(item.follow), header: () => item.say,
+    items: () => (follow || [{ label: 'Répéter', icon: '🔊', act: () => sayItem(item) }, wrong]),
+    bottom: follow ? wrong : { label: 'Terminé', icon: '✔️', act: goHome },
   });
   scanLoops = 0;
   render();
-  const after = () => { if (item.pain || !duo()) readChoices(); else armIdle(); };
+  const after = () => { if (follow || !duo()) readChoices(); else armIdle(); };
   if (item.alert) {
     beep(3);
     stepTimer = setTimeout(() => Voice.speak(item.say, { then: () => Voice.speak(item.say, { then: after }) }), 1100);
@@ -591,12 +607,16 @@ $('start').addEventListener('click', () => {
   wake();
 });
 
+function openYesNo() {
+  push({ yesno: true, items: () => YES_NO, bottom: DONT_KNOW });
+}
+
 $('yesno').addEventListener('click', () => {
   Voice.stop();
   const open = view === 'menu' && current().yesno;
   stack = [homeFrame()];
   if (open) return show(true);
-  push({ yesno: true, items: () => YES_NO, bottom: DONT_KNOW });
+  openYesNo();
 });
 
 let gearTimer = 0;
@@ -750,7 +770,7 @@ function editList(path) {
   const refresh = () => { saveMenu(); editList(path); };
   panel(
     head(parent ? parent.label : 'Phrases', () => (path.length ? editList(path.slice(0, -1)) : openSettings()), 'Retour'),
-    el('p', {}, '8 choix par écran : les 4 premiers à gauche, les 4 suivants à droite. Au-delà de 8, une case « Autres » donne la suite.'),
+    el('p', {}, '8 choix au plus par écran, dans l’ordre de cette liste : le début à gauche, la fin à droite. Au-delà de 8, une case « Autres » donne la suite.'),
     ...list.map((it, i) => el('div', { className: 'entry' },
       button('▲', () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; refresh(); }),
       el('button', { type: 'button', className: 'txt', onclick: () => (it.children ? editList([...path, i]) : editItem(path, i)) },
@@ -779,13 +799,15 @@ function editItem(path, i, folder = false) {
   const label = el('input', { value: it.label, maxLength: 24, id: 'f-label' });
   const icon = el('input', { value: it.icon || '', maxLength: 12, id: 'f-icon' });
   const say = el('textarea', { value: it.say || '', rows: 3, id: 'f-say' });
-  const hasSay = !it.children && !it.spell;
+  const hasSay = !!it.say || (!it.children && !it.spell && !it.yesno);
+  let often = !!it.often;
   const note = el('p', { role: 'alert' });
   const save = () => {
     if (!label.value.trim() || (hasSay && !say.value.trim())) { note.textContent = 'Il manque un texte.'; return; }
     it.label = label.value.trim();
     it.icon = icon.value.trim();
     if (hasSay) it.say = say.value.trim();
+    if (often) it.often = true; else delete it.often;
     if (i < 0) list.push(it);
     note.textContent = saveMenu() ? '' : 'Impossible d’enregistrer dans la tablette.';
     if (!note.textContent) editList(path);
@@ -795,6 +817,12 @@ function editItem(path, i, folder = false) {
     el('label', {}, 'Texte court affiché en grand', label),
     hasSay ? el('label', {}, 'Phrase prononcée', say) : null,
     S.icons ? el('label', {}, 'Image (un emoji)', icon) : null,
+    el('button', { type: 'button', 'aria-pressed': String(often), onclick: e => {
+      often = !often;
+      e.currentTarget.setAttribute('aria-pressed', String(often));
+      e.currentTarget.textContent = often ? 'Souvent utilisé : oui' : 'Souvent utilisé : non';
+    } }, often ? 'Souvent utilisé : oui' : 'Souvent utilisé : non'),
+    el('p', {}, 'Un choix souvent utilisé demande moins de gestes. À réserver à deux ou trois par écran.'),
     note,
     el('div', { className: 'row' },
       button('Enregistrer', save, 'main'),
