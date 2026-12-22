@@ -129,7 +129,7 @@ const PICS = (() => {
     membre: body + spot(28, 57) + spot(41, 84), ailleurs: body + at(58, 0, .42, o(50, 50, 46, S) + at(0, 7, 1, mark('?'))), vertige: head() + l('M55 40c0-5-8-5-8 2 0 9 16 9 17-2 1-14-20-18-27-5-7 14 4 27 18 26', r, 6),
     peu: body + `<circle cx="50" cy="45" r="7" fill="${S}"/>`, antidouleur: drip(R, r) + l('M72 82h22M83 71v22', W, 7), fort: f('M58 2 18 56h26L36 98l46-58H54Z', S) + f('M58 2 54 40h28L36 98l12-46H42Z', s), montrer: body + spot(50, 45) + turn(-38, at(62, 52, .42, hand), 80, 76),
     // Position
-    redresser: bedUp + arrow(66, 46, 10, R), abaisser: bedFlat + arrow(58, 8, 42, R), tourner: bedFlat + l('M34 34a22 20 0 0 1 44 0', R, 8) + l('M66 26 78 36 87 23', R, 8),
+    redresser: bedUp + arrow(66, 46, 10, R), abaisser: bedFlat + arrow(58, 8, 42, R), jambes: frame + l('M14 66H48L84 46', W, 13) + l('M17 55h12', S, 11) + arrow(72, 34, 4, R), tourner: bedFlat + l('M34 34a22 20 0 0 1 44 0', R, 8) + l('M66 26 78 36 87 23', R, 8),
     remonter: bedFlat + l('M80 34H46M58 22 46 34 58 46', R, 8), oreiller: f('M10 34q-6-12 8-12 32 7 64 0 14 0 8 12-6 18 0 36 6 12-8 12-32-7-64 0-14 0-8-12 6-18 0-36Z', W) + f('M90 34q-6 18 0 36 6 12-8 12-32-7-64 0 50-14 72-48Z', w), dormir: moon,
     // Santé
     respire: l('M50 6v26M50 32 38 44M50 32 62 44', W, 7) + f('M43 38C26 34 12 58 11 82c0 12 18 9 32-2Z', R) + f('M57 38c17-4 31 20 32 44 0 12-18 9-32-2Z', r), etouffe: head(R, r) + hair(H) + l('M26 88 74 74', W, 10),

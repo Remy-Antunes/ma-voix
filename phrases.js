@@ -19,7 +19,7 @@
  */
 /* À augmenter dès que DEFAULT_MENU change : la tablette reprend alors le nouveau menu
  * et y remet les phrases ajoutées par la famille. Toute phrase supprimée va dans RETIRED. */
-const MENU_VERSION = 14;
+const MENU_VERSION = 15;
 
 const DEFAULT_MENU = [
   // À gauche : ce dont il a besoin le plus souvent, au plus près.
@@ -31,7 +31,7 @@ const DEFAULT_MENU = [
   ] },
 
   // Dit « J'ai mal » tout de suite, puis propose « Plus de morphine » ou « Montrer où ».
-  { label: "J'ai mal", icon: 'mal', say: "J'ai mal.", children: [
+  { label: "J'ai mal", icon: 'mal', say: "J'ai mal.", often: true, children: [
     { label: 'Plus de morphine', icon: 'antidouleur', say: "Je voudrais plus de morphine, s'il vous plaît.", alert: true, first: true },
     { label: 'Tête', icon: 'tete', say: "J'ai mal à la tête.", follow: 'pain' },
     { label: 'Cou', icon: 'cou', say: "J'ai mal au cou.", follow: 'pain' },
@@ -46,11 +46,13 @@ const DEFAULT_MENU = [
   { label: 'Ma position', icon: 'position', children: [
     { label: 'Redresser', icon: 'redresser', say: 'Je voudrais redresser le dossier du lit.', often: true, follow: 'care' },
     { label: 'Abaisser', icon: 'abaisser', say: 'Je voudrais abaisser le dossier du lit.', often: true, follow: 'care' },
-    { label: 'Me tourner', icon: 'tourner', say: "Je voudrais qu'on me tourne sur le côté.", follow: 'care' },
+    { label: 'Lever les jambes', icon: 'jambes', say: "Je voudrais qu'on me lève les jambes.", follow: 'care' },
     { label: 'Me remonter', icon: 'remonter', say: "J'ai glissé. Je voudrais qu'on me remonte.", follow: 'care' },
     { label: "L'oreiller", icon: 'oreiller', say: 'Mon oreiller me gêne. Il faudrait le replacer.', follow: 'care' },
     { label: 'Dormir', icon: 'dormir', say: 'Je suis fatigué. Je voudrais dormir.' },
   ] },
+
+  { label: 'Épeler un mot', icon: 'epeler', spell: true }, // aussi dans « Autre chose »
 
   // À droite : les thèmes.
   { label: 'Santé', icon: 'sante', often: true, children: [
@@ -239,6 +241,7 @@ const SMILEYS = {
 
 /* Phrases d'anciennes versions, retirées depuis : sert à reconnaître celles que la famille a ajoutées. */
 const RETIRED = [
+  "Je voudrais qu'on me tourne sur le côté.",
   "Je voudrais parler de la suite, et de ce que je souhaite.",
   "Venez me voir, s'il vous plaît.",
   "Je voudrais voir mes amis.",

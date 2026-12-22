@@ -32,10 +32,7 @@ i { font-style: normal; } u { text-decoration: none; }
 #sound svg { width: 22px; height: 22px; }
 #sound .on, #sound .off { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 #sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display: none; }
-#gear { flex: none; overflow: hidden; }
-#bar small { font-size: 14px; opacity: .75; }
-#gear i { position: absolute; left: 0; right: 0; bottom: 8px; height: 3px; background: var(--ink); transform: scaleX(0); transform-origin: left; }
-#gear.hold i { transform: scaleX(1); transition: transform 1.5s linear; }
+#gear { flex: none; }
 #cam.on::before, #cam.off::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
 #cam.on::before { background: #8fd6b4; border-color: #8fd6b4; }
 #cam.bad { color: var(--alert); }
@@ -209,7 +206,6 @@ input, textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; b
 .calib progress { width: 100%; height: 12px; accent-color: var(--ink); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-@media (max-width: 1360px) { #bar small { display: none; } }
 @media (max-width: 1100px) { #bar { font-size: 15px; gap: 12px; } #bar .switch button { padding: 0 11px; } #bar #sound { width: 84px; } }
 @media (orientation: portrait) {
   #where { display: none; }

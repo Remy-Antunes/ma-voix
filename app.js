@@ -174,8 +174,8 @@ const HOME_LOW = {
   label: 'Favoris ou souvent', icon: 'favori', act: () => push({ items: () => HOME_LOW.pair }),
   pair: [{ label: 'Favoris', icon: 'favori', act: () => push(favFrame()) }, { label: 'Souvent', icon: 'souvent', act: openUsual }],
 };
-// L'accueil d'origine a 8 choix : 3 fréquents à gauche, 5 thèmes à droite. Avec un choix de plus : 4 et 5.
-const homeFrame = () => ({ items: () => menu, cut: { [MAX]: 3, [MAX + 1]: 4 }[menu.length] || 0, trail: [], bottom: HOME_LOW });
+// L'accueil d'origine a 9 choix : 4 fréquents à gauche, 5 thèmes à droite.
+const homeFrame = () => ({ items: () => menu, cut: { [MAX]: 4, [MAX + 1]: 4, [MAX + 2]: 5 }[menu.length] || 0, trail: [], bottom: HOME_LOW });
 
 function setView(v) {
   view = v;
@@ -477,7 +477,7 @@ function notThat() {
 
 // Une page de 18 cases : 3 lignes de 6, soit 9 cases dans chaque moitié de l'écran.
 const MAX_FAVS = 18, COLS = 6;
-const GONE = ["Je voudrais parler de la suite, et de ce que je souhaite."]; // retirée du menu : ne revient pas par les favoris ou « Souvent »
+const GONE = ["Je voudrais parler de la suite, et de ce que je souhaite.", "Je voudrais qu'on me tourne sur le côté."]; // retirées du menu : ne reviennent pas par les favoris ou « Souvent »
 const kept = list => (Array.isArray(list) ? list.filter(x => x && x.say && x.label && !GONE.includes(x.say)) : []);
 let favs = placeFavs(kept(Store.get('favoris')));
 
@@ -1099,14 +1099,7 @@ $('yesno').addEventListener('click', () => {
 
 $('start').querySelector('.scene').innerHTML = [PICS.parole1, PICS.parole2].map(d => `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet">${d}</svg>`).join('');
 
-let gearTimer = 0;
-$('gear').addEventListener('pointerdown', () => {
-  $('gear').classList.add('hold');
-  gearTimer = setTimeout(() => { $('gear').classList.remove('hold'); openSettings(); }, 1500);
-});
-for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) {
-  $('gear').addEventListener(ev, () => { clearTimeout(gearTimer); $('gear').classList.remove('hold'); });
-}
+$('gear').addEventListener('click', () => { if (view !== 'start') openSettings(); });
 
 /* ---------- Réglages (aidant) ---------- */
 
