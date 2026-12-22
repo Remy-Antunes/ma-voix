@@ -18,7 +18,7 @@
  */
 /* À augmenter dès que DEFAULT_MENU change : la tablette reprend alors le nouveau menu
  * et y remet les phrases ajoutées par la famille. Toute phrase supprimée va dans RETIRED. */
-const MENU_VERSION = 5;
+const MENU_VERSION = 6;
 
 const DEFAULT_MENU = [
   // À gauche : ce dont il a besoin le plus souvent, au plus près.
@@ -96,7 +96,16 @@ const DEFAULT_MENU = [
 
   { label: 'Famille, parler', icon: '❤️', children: [
     { label: "Je t'aime", icon: '❤️', say: "Je t'aime." },
-    { label: "Merci d'être là", icon: '🤗', say: "Merci d'être là." },
+    { label: 'Mariage', icon: '💍', children: [
+      { label: 'Oui, je le veux', icon: '💍', say: 'Oui, je le veux.', often: true },
+      { label: 'Embrasse-moi', icon: '💋', say: 'Embrasse-moi.' },
+      { label: "L'alliance", icon: '💍', say: "Mets-moi l'alliance, s'il te plaît." },
+      { label: 'Tu es magnifique', icon: '✨', say: 'Tu es magnifique.' },
+      { label: 'Ma femme', icon: '❤️', say: "Je t'aime, ma femme." },
+      { label: 'Plus beau jour', icon: '☀️', say: "C'est le plus beau jour de ma vie." },
+      { label: 'Merci à tous', icon: '🙏', say: "Merci à tous d'être venus. Ça me touche beaucoup." },
+      { label: 'Une pause', icon: '⏸️', say: "J'ai besoin d'une petite pause. On reprend dans un moment." },
+    ] },
     { label: 'Prends ma main', icon: '🤝', say: 'Prends ma main.' },
     { label: 'Stop', icon: '🛑', say: "Stop. Arrêtez, s'il vous plaît.", alert: true },
     { label: 'Voir quelqu’un', icon: '👪', often: true, children: [
@@ -113,7 +122,7 @@ const DEFAULT_MENU = [
     { label: 'Autre chose', icon: '➡️', children: [
       { label: 'Épeler un mot', icon: '🔤', spell: true, often: true },
       { label: 'Important', icon: '❗', say: "J'ai quelque chose d'important à dire. Prenez le temps de m'écouter.", often: true },
-      { label: 'Oui ou non', icon: '👍', yesno: true },
+      { label: "Merci d'être là", icon: '🤗', say: "Merci d'être là." },
       { label: 'Je suis triste', icon: '😢', say: 'Je suis triste.' },
       { label: 'Merci', icon: '🙏', say: 'Merci.' },
       { label: 'Je comprends', icon: '🧠', say: 'Je comprends tout. Parlez-moi directement, et laissez-moi le temps de répondre.' },
@@ -150,6 +159,16 @@ const YES_NO = [
   { label: 'Non', icon: '👎', say: 'Non.', stay: true },
 ];
 const DONT_KNOW = { label: 'Je ne sais pas', icon: '🤷', say: 'Je ne sais pas.', stay: true };
+
+/*
+ * Écran ouvert par l'aidant au moment de la question, pendant la cérémonie.
+ * Rien n'est lu à voix haute avant son choix, et il peut toujours refuser ou attendre.
+ */
+const WEDDING = [
+  { label: 'Oui, je le veux', icon: '💍', say: 'Oui, je le veux.', stay: 8000, vows: true },
+  { label: 'Non', icon: '👎', say: 'Non.', stay: 8000 },
+];
+const WAIT = { label: 'Un instant', icon: '⏳', say: "Un instant, s'il vous plaît.", stay: 4000 };
 
 /* Lettres groupées de la plus fréquente à la plus rare en français. */
 const LETTER_GROUPS = ['EAIS', 'NTRU', 'OLDC', 'MPVQ'];

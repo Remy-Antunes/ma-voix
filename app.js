@@ -233,7 +233,7 @@ function render() {
 
 function armIdle() {
   clearTimeout(idleTimer);
-  if (view !== 'menu' || !duo()) return; // en mode « un seul geste », le défilement gère la fin
+  if (view !== 'menu' || !duo() || current().quiet) return; // cérémonie : l'écran attend ; en mode « un seul geste », le défilement gère la fin
   if (current().after) idleTimer = setTimeout(goHome, current().guiding ? 180000 : 20000);
   else if (S.rest) idleTimer = setTimeout(rest, S.rest * 1000);
 }
@@ -250,7 +250,7 @@ function readChoices() {
     text = scanPos < zoneCount() ? spoken(halves[scanPos]) : scanPos === zoneCount() ? bottom.label : 'Arrêter';
     next = () => { stepTimer = setTimeout(scanNext, S.scan); };
   }
-  if (S.read && text) Voice.speak(text, { quiet: true, then: next });
+  if (S.read && text && !current().quiet) Voice.speak(text, { quiet: true, then: next });
   else next();
 }
 
@@ -371,8 +371,9 @@ function sayItem(item) {
     Voice.speak(item.say, { then: () => {
       stepTimer = setTimeout(() => {
         // Prêt pour la question suivante ; avec un seul geste, on attend l'aidant.
-        if (duo()) { current().trail = []; show(true); } else rest();
-      }, 2500);
+        if (item.vows) weddingPhrases();
+        else if (duo()) { current().trail = []; show(true); } else rest();
+      }, item.stay === true ? 2500 : item.stay);
     } });
     return;
   }
@@ -614,6 +615,26 @@ $('start').addEventListener('click', () => {
 function openYesNo() {
   push({ yesno: true, items: () => YES_NO, bottom: DONT_KNOW });
 }
+
+/* Bouton « Mariage » : la question, puis les autres phrases (aussi ouvertes après le « oui »), puis l'accueil. */
+function weddingPhrases() {
+  const find = list => list.reduce((r, x) => r || (x.label === 'Mariage' && x.children) || (x.children && find(x.children)), null);
+  const list = (find(menu) || []).filter(x => x.say !== WEDDING[0].say);
+  if (!list.length) return goHome();
+  stack = [homeFrame()];
+  push({ quiet: true, title: 'Mariage', items: () => list });
+}
+
+$('wedding').addEventListener('click', () => {
+  if (['start', 'panel', 'alarm'].includes(view)) return;
+  const f = view === 'menu' ? current() : {};
+  Voice.stop();
+  if (f.ceremony) return weddingPhrases();
+  stack = [homeFrame()];
+  if (f.quiet) return goHome();
+  lockUntil = now() + 900;
+  push({ quiet: true, ceremony: true, items: () => WEDDING, bottom: WAIT });
+});
 
 $('yesno').addEventListener('click', () => {
   Voice.stop();
