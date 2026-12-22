@@ -14,6 +14,10 @@
  *   pain     : après la phrase, on propose de préciser l'intensité
  *   spell    : ouvre l'épellation
  */
+/* À augmenter dès que DEFAULT_MENU change : la tablette reprend alors le nouveau menu
+ * et y remet les phrases ajoutées par la famille. Toute phrase supprimée va dans RETIRED. */
+const MENU_VERSION = 3;
+
 const DEFAULT_MENU = [
   { label: 'Santé', icon: '🩺', children: [
     { label: 'Je respire mal', icon: '🫁', say: "J'ai du mal à respirer. Il faut m'aider tout de suite.", alert: true },
@@ -69,7 +73,10 @@ const DEFAULT_MENU = [
     { label: 'Me laver', icon: '🚿', say: "Je voudrais qu'on me lave." },
     { label: 'Crème', icon: '🧴', say: "J'ai la peau sèche. Je voudrais qu'on me mette de la crème." },
     { label: 'Mes yeux', icon: '👁️', say: 'Mes yeux me gênent. Il faudrait les nettoyer ou les humidifier.' },
-    { label: 'Ma bouche', icon: '👄', say: "Je voudrais qu'on m'essuie ou qu'on me nettoie la bouche." },
+    { label: 'Ma bouche', icon: '👄', children: [
+      { label: 'Bouche sèche', icon: '💧', say: "J'ai la bouche sèche. Je voudrais qu'on l'humidifie." },
+      { label: 'À nettoyer', icon: '👄', say: "Je voudrais qu'on m'essuie ou qu'on me nettoie la bouche." },
+    ] },
     { label: 'Ça me gratte', icon: '🪶', say: 'Ça me gratte. Demandez-moi où.' },
   ] },
 
@@ -143,7 +150,7 @@ const DONT_KNOW = { label: 'Je ne sais pas', icon: '🤷', say: 'Je ne sais pas.
 const LETTER_GROUPS = ['EAIS', 'NTRU', 'OLDC', 'MPVQ'];
 const RARE_LETTERS = 'GBFHJXYZKW';
 
-/* Phrases de la première version, retirées depuis : sert à reconnaître celles que la famille a ajoutées. */
+/* Phrases d'anciennes versions, retirées depuis : sert à reconnaître celles que la famille a ajoutées. */
 const RETIRED = [
   "Prends-moi la main.",
   "Attends, laisse-moi un peu de temps.",

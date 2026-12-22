@@ -5,14 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Ma Voix</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b0d10">
+<meta name="theme-color" content="#12100e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <link rel="stylesheet" href="style.css">
+<!-- Chargée sans bloquer : sans wifi ni cache, la police de la tablette prend le relais. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap" crossorigin media="print" onload="this.media='all'">
 </head>
 <body>
 <header id="bar">
   <button id="yesno" type="button">Question oui / non</button>
+  <span id="where"></span>
   <span id="cam" role="status"></span>
   <button id="gear" type="button" aria-label="Réglages : appuyer 1,5 seconde"><i></i>Réglages <small>(rester appuyé)</small></button>
 </header>
@@ -23,11 +26,11 @@
     <div id="zones"></div>
     <div id="low">
       <div id="other"><i class="fill"></i><span></span></div>
-      <div id="stop"><i class="fill"></i><span>🌙 Arrêter</span></div>
+      <div id="stop"><i class="fill"></i><span>Arrêter</span></div>
     </div>
   </section>
   <section id="answer" class="full" hidden><p></p></section>
-  <section id="alarm" class="full" hidden><p>🔔 J'appelle…</p><small>Toucher l'écran pour arrêter</small></section>
+  <section id="alarm" class="full" hidden><p>J'appelle…</p><small>Toucher l'écran pour arrêter</small></section>
   <section id="rest" class="full" hidden>
     <time id="clock"></time><p id="date"></p>
     <small id="wakehint"></small>
@@ -35,6 +38,7 @@
 </main>
 
 <button id="start" type="button">
+  <i class="mark" aria-hidden="true"><u>«</u><u>»</u></i>
   <b>Ma Voix</b>
   <span>Toucher l'écran pour commencer</span>
 </button>

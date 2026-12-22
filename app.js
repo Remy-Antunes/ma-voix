@@ -31,6 +31,7 @@ const DEFAULTS = {
   sensi: 1,         // multiplie les seuils de mouvement
   dwell: 900,       // durée à tenir la tête (ms)
   touchHold: 0,     // durée minimale du toucher (ms)
+  icons: false,     // montrer les images à côté des mots
   read: true,       // lire les choix à voix basse
   rate: 0.95,
   scan: 3000,       // pause entre deux choix en mode « un seul geste »
@@ -39,19 +40,25 @@ const DEFAULTS = {
 };
 const S = { ...DEFAULTS, ...(Store.get('reglages') || {}) };
 const saveSettings = () => Store.set('reglages', S);
-let menu = Store.get('phrases2') || migrate() || clone(DEFAULT_MENU);
+let menu = loadMenu();
 
-/* Reprend les phrases ajoutées par la famille dans la première version. */
-function migrate() {
-  const old = Store.get('phrases');
-  if (!Array.isArray(old)) return null;
-  const fresh = clone(DEFAULT_MENU), known = new Set(RETIRED), added = [];
-  const walk = (list, f) => list.forEach(x => (x.children ? walk(x.children, f) : f(x)));
-  walk(fresh, x => known.add(x.say));
-  walk(old, x => { if (x.say && !x.call && !known.has(x.say)) added.push(x); });
-  if (!added.length) return null;
-  fresh.find(x => x.label === 'Famille').children.find(x => x.children).children.unshift(...added);
-  Store.set('phrases2', fresh);
+/* Menu de la tablette ; après une mise à jour, nouveau menu + phrases ajoutées par la famille. */
+function loadMenu() {
+  const saved = Store.get('phrases2') || Store.get('phrases');
+  if (!Array.isArray(saved)) return clone(DEFAULT_MENU);
+  if (Store.get('phrases2') && Store.get('phrasesVersion') === MENU_VERSION) return saved;
+  const fresh = clone(DEFAULT_MENU), known = new Set(RETIRED), lists = new Map();
+  const walk = (list, name, f) => list.forEach(x => (x.children ? walk(x.children, x.label, f) : f(x, name)));
+  const index = list => list.forEach(x => { if (x.children) { lists.set(x.label, x.children); index(x.children); } });
+  index(fresh);
+  walk(fresh, '', x => known.add(x.say));
+  let added = 0;
+  walk(saved, '', (x, name) => {
+    if (!x.say || x.call || known.has(x.say)) return;
+    (lists.get(name) || lists.get('Voir quelqu’un')).push(x);
+    added++;
+  });
+  if (added) { Store.set('phrases2', fresh); Store.set('phrasesVersion', MENU_VERSION); }
   return fresh;
 }
 
@@ -168,14 +175,16 @@ function bottomItem(f) {
   return f.bottom || back(goBack);
 }
 
+const typo = s => s.replace(/'/g, '’');
+
 function zone(group, i, header) {
   const cls = 'zone' + (i ? ' r' : '');
-  const icon = x => (x.icon ? el('span', { className: 'icon' }, x.icon) : null);
-  const label = x => el('span', { className: 'label' }, x.label);
+  const icon = x => (S.icons && x.icon ? el('span', { className: 'icon' }, x.icon) : null);
+  const label = x => el('span', { className: 'label' }, typo(x.label));
   const fill = el('i', { className: 'fill' });
   if (group.length === 1) {
     const x = group[0];
-    const say = x.say && !header && x.say.length > x.label.length + 2 ? el('span', { className: 'say' }, x.say) : null;
+    const say = x.say && !header && x.say.length > x.label.length + 2 ? el('span', { className: 'say' }, typo(x.say)) : null;
     return el('div', { className: cls }, fill, icon(x), label(x), say);
   }
   const z = el('div', { className: cls + ' many' }, fill, ...group.map(x => el('div', { className: 'row-item' }, icon(x), label(x))));
@@ -193,12 +202,13 @@ function render() {
   scanPos = 0;
 
   const header = f.header ? f.header() : '';
-  $('message').textContent = header;
+  $('message').textContent = typo(header);
   $('message').hidden = !header;
   $('menu').classList.toggle('has-message', !!header);
   $('menu').classList.toggle('scanning', !duo());
   $('zones').replaceChildren(...halves.filter(g => g.length).map((g, i) => zone(g, i, header)));
-  $('other').lastElementChild.textContent = `${bottom.icon} ${bottom.label}`;
+  $('other').lastElementChild.textContent = typo(bottom.label);
+  $('where').textContent = f.title || '';
   $('other').classList.remove('picked');
   $('stop').classList.remove('picked');
   setProgress(null, 0);
@@ -332,7 +342,7 @@ function gesture(dir) {
 
 function act(item) {
   if (item.act) return item.act();
-  if (item.children) return push({ items: () => item.children });
+  if (item.children) return push({ title: item.label, items: () => item.children });
   if (item.spell) return openSpelling();
   if (item.call) return startAlarm(item.say);
   sayItem(item);
@@ -420,6 +430,7 @@ function openSpelling() {
   const addWord = w => { spell.text += w + ' '; spell.word = ''; restartSpelling(); };
   push({
     spelling: true,
+    title: 'Épeler',
     cut: LETTER_GROUPS.length,
     header: () => (spell.text + spell.word).toUpperCase() + '…',
     items: () => [
@@ -551,7 +562,7 @@ function showCamera() {
   const [text, cls] = {
     off: ['', ''],
     loading: ['Caméra : préparation…', ''],
-    on: seen ? ['● Visage vu', 'on'] : ['○ Visage non vu', ''],
+    on: seen ? ['Visage vu', 'on'] : ['Visage non vu', 'off'],
     denied: ['Caméra refusée : toucher seulement', 'bad'],
     unavailable: ['Caméra impossible ici : toucher seulement', 'bad'],
     error: ['Caméra en panne : toucher seulement', 'bad'],
@@ -645,7 +656,8 @@ function openSettings() {
       button('Adapter à ses mouvements', calibrate, 'main')),
     choice('Ampleur demandée', 'sensi', [[0.7, 'Petite'], [1, 'Normale'], [1.3, 'Grande']]),
     choice('Durée à tenir', 'dwell', [[600, '0,6 s'], [900, '0,9 s'], [1400, '1,4 s']]),
-    el('h2', {}, 'Voix et repos'),
+    el('h2', {}, 'Affichage, voix et repos'),
+    choice('Images à côté des mots', 'icons', [[false, 'Non'], [true, 'Oui']]),
     choice('Lire les choix à voix haute', 'read', [[true, 'Oui'], [false, 'Non']]),
     choice('Vitesse de la voix', 'rate', [[0.8, 'Lente'], [0.95, 'Normale'], [1.15, 'Rapide']]),
     el('div', { className: 'row' }, el('span', {}, 'Vérifier le son'),
@@ -730,7 +742,7 @@ async function calibrate() {
 /* ---------- Modifier les phrases ---------- */
 
 const listAt = path => path.reduce((l, i) => l[i].children, menu);
-const saveMenu = () => Store.set('phrases2', menu);
+const saveMenu = () => Store.set('phrasesVersion', MENU_VERSION) && Store.set('phrases2', menu);
 
 function editList(path) {
   const list = listAt(path);
@@ -742,7 +754,7 @@ function editList(path) {
     ...list.map((it, i) => el('div', { className: 'entry' },
       button('▲', () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; refresh(); }),
       el('button', { type: 'button', className: 'txt', onclick: () => (it.children ? editList([...path, i]) : editItem(path, i)) },
-        `${it.icon || ''} ${it.label}`, el('small', {}, it.children ? `Ouvrir (${it.children.length} choix)` : it.say || '')),
+        `${S.icons ? (it.icon || '') + ' ' : ''}${it.label}`, el('small', {}, it.children ? `Ouvrir (${it.children.length} choix)` : it.say || '')),
       it.children ? button('Renommer', () => editItem(path, i)) : null)),
     el('div', { className: 'row' },
       button('Ajouter une phrase', () => editItem(path, -1), 'main'),
@@ -782,7 +794,7 @@ function editItem(path, i, folder = false) {
     head(i < 0 ? (folder ? 'Nouvelle catégorie' : 'Nouvelle phrase') : 'Modifier', () => editList(path), 'Annuler'),
     el('label', {}, 'Texte court affiché en grand', label),
     hasSay ? el('label', {}, 'Phrase prononcée', say) : null,
-    el('label', {}, 'Image (un emoji)', icon),
+    S.icons ? el('label', {}, 'Image (un emoji)', icon) : null,
     note,
     el('div', { className: 'row' },
       button('Enregistrer', save, 'main'),
