@@ -158,8 +158,13 @@ let spell = { text: '', word: '' };
 
 const current = () => stack[stack.length - 1];
 const duo = () => S.mode === 'duo';
+// En bas de l'accueil, deux boutons côte à côte ; la tête, qui n'a qu'un geste pour le bas, choisit ensuite.
+const HOME_LOW = {
+  label: 'Favoris ou souvent', icon: 'favori', act: () => push({ items: () => HOME_LOW.pair }),
+  pair: [{ label: 'Favoris', icon: 'favori', act: () => push(favFrame()) }, { label: 'Souvent', icon: 'souvent', act: openUsual }],
+};
 // L'accueil d'origine a 9 choix : 4 fréquents à gauche, 5 thèmes à droite.
-const homeFrame = () => ({ items: () => menu, cut: menu.length === MAX + 1 ? MAX / 2 : 0, trail: [], bottom: { label: 'Favoris', icon: 'favori', act: openFavorites } });
+const homeFrame = () => ({ items: () => menu, cut: menu.length === MAX + 1 ? MAX / 2 : 0, trail: [], bottom: HOME_LOW });
 
 function setView(v) {
   view = v;
@@ -216,7 +221,7 @@ function zone(group, i, header, rows) {
   const cls = 'zone' + (i ? ' r' : '');
   // Un mot très long ne se coupe pas : il est écrit plus petit.
   const long = x => x.label.split(/[\s-]/).some(m => m.length > 12);
-  const label = x => el('span', { className: long(x) ? 'label long' : 'label' }, typo(x.label));
+  const label = x => el('span', { className: long(x) ? 'label long' : 'label' }, x.tag ? el('small', {}, x.tag) : '', typo(x.label));
   const fill = el('i', { className: 'fill' });
   if (group.length === 1) {
     const x = group[0];
@@ -245,7 +250,9 @@ function render() {
   $('menu').classList.toggle('direct', S.direct && S.touch && duo());
   $('zones').replaceChildren(...halves.filter(g => g.length).map((g, i) => zone(g, i, header, Math.max(halves[0].length, halves[1].length))));
   for (const [e, x] of [[$('other'), bottom], [$('stop'), { label: 'Arrêter', icon: 'dormir' }]]) {
-    e.replaceChildren(...[el('i', { className: 'fill' }), pic(x), el('span', {}, typo(x.label))].filter(Boolean));
+    const inside = y => [pic(y), el('span', {}, typo(y.label))].filter(Boolean);
+    e.replaceChildren(el('i', { className: 'fill' }), ...(x.pair ? x.pair.map(y => el('div', { className: 'half' }, ...inside(y))) : inside(x)));
+    e.classList.toggle('pair', !!x.pair);
   }
   $('where').textContent = f.title || '';
   $('other').classList.remove('picked');
@@ -271,7 +278,7 @@ function readChoices() {
   if (duo()) {
     text = halves[1].length ? `Gauche : ${spoken(halves[0])}. Droite : ${spoken(halves[1])}.` : spoken(halves[0]);
   } else {
-    text = scanPos < zoneCount() ? spoken(halves[scanPos]) : scanPos === zoneCount() ? bottom.label : 'Arrêter';
+    text = scanPos < zoneCount() ? spoken(halves[scanPos]) : scanTarget() === $('stop') ? 'Arrêter' : bottom.pair ? bottom.pair[scanPos - zoneCount()].label : bottom.label;
     next = () => { stepTimer = setTimeout(scanNext, S.scan); };
   }
   if (S.read && text && !current().quiet) Voice.speak(text, { quiet: true, then: next });
@@ -301,7 +308,8 @@ function goHome() {
 /* ---------- Un seul geste : gauche, droite, retour, arrêter, à tour de rôle ---------- */
 
 const zoneCount = () => $('zones').children.length;
-const scanTargets = () => [...$('zones').children, $('other'), $('stop')];
+const lowHalves = () => [...$('other').querySelectorAll('.half')];
+const scanTargets = () => [...$('zones').children, ...(bottom && bottom.pair ? lowHalves() : [$('other')]), $('stop')];
 const scanTarget = () => scanTargets()[scanPos];
 
 function markScan() {
@@ -351,15 +359,19 @@ setInterval(() => { if (view === 'rest') updateClock(); }, 5000);
 
 /* ---------- Choisir ---------- */
 
-/* dir : left | right | bottom | stop ; row : ligne touchée, en mode « Direct » */
+/* dir : left | right | bottom | stop ; row : ligne touchée (« Direct »), ou bouton touché s'il y en a deux en bas */
 function gesture(dir, row = -1) {
   if (view === 'rest') return wake();
   if (view === 'alarm') return stopAlarm();
   if (view !== 'menu' || busy || now() < lockUntil) return;
-  if (!duo()) dir = ['left', 'right'].slice(0, zoneCount())[scanPos] || (scanPos === zoneCount() ? 'bottom' : 'stop');
+  if (!duo()) {
+    dir = ['left', 'right'].slice(0, zoneCount())[scanPos] || (scanTarget() === $('stop') ? 'stop' : 'bottom');
+    row = dir === 'bottom' && bottom.pair ? scanPos - zoneCount() : -1;
+  }
   const side = dir === 'right' && halves[1].length ? 1 : 0;
-  const group = row >= 0 ? [halves[side][row]] : halves[side];
-  const low = { bottom: $('other'), stop: $('stop') }[dir];
+  const two = dir === 'bottom' && row >= 0 && bottom.pair;
+  const group = row >= 0 && !two ? [halves[side][row]] : halves[side];
+  const low = { bottom: two ? lowHalves()[row] : $('other'), stop: $('stop') }[dir];
   if (!low && !group.length) return;
 
   busy = true;
@@ -370,7 +382,7 @@ function gesture(dir, row = -1) {
   scanLoops = 0;
   const zoneEl = $('zones').children[side];
   (low || (row >= 0 && zoneEl.querySelectorAll('.row-item')[row]) || zoneEl).classList.add('picked');
-  const f = current(), lowItem = bottom;
+  const f = current(), lowItem = two ? bottom.pair[row] : bottom;
   setTimeout(() => {
     if (view !== 'menu' || f !== current()) return; // l'aidant a changé d'écran entre-temps
     if (dir === 'stop') stopNow();
@@ -411,6 +423,7 @@ function sayItem(item) {
     } });
     return;
   }
+  countUse(item, current().after && current().said === item);
   if (current().after) stack.pop();
   // « J'ai mal » est dit tout de suite ; l'endroit se précise ensuite, si l'on veut.
   const follow = item.children && item.children.length
@@ -434,6 +447,7 @@ function sayItem(item) {
 }
 
 function notThat() {
+  forgetUse(current().said);
   stack.pop();
   current().trail = [];
   render();
@@ -451,10 +465,11 @@ const isFav = x => favs.some(f => f.say === x.say);
 
 const allPhrases = list => list.flatMap(x => [x, ...(x.children ? allPhrases(x.children) : [])]);
 /* La phrase telle qu'elle est aujourd'hui dans le menu, avec sa suite ; sinon la copie gardée (mot épelé). */
-const favItems = () => {
-  const now = allPhrases(menu);
-  return favs.map(f => ({ ...(now.find(x => x.say === f.say) || f), often: false }));
+const asInMenu = list => {
+  const all = allPhrases(menu);
+  return list.map(f => ({ ...(all.find(x => x.say === f.say) || f), often: false }));
 };
+const favItems = () => asInMenu(favs);
 
 function favCopy(x) {
   const name = x.label || x.say;
@@ -500,7 +515,6 @@ const favFrame = () => ({
     favs.length ? { label: 'Modifier', icon: 'autre', act: changeFavorites } : { label: 'Ajouter', icon: 'plus', act: () => chooseFavorite() },
   ],
 });
-function openFavorites() { push(favFrame()); }
 
 function changeFavorites() {
   push({
@@ -533,6 +547,52 @@ function favoritesDone(text) {
   scanLoops = 0;
   render();
   Voice.speak(text, { quiet: true, then: readChoices });
+}
+
+/* ---------- Souvent : sa dernière demande, puis celles qu'il fait le plus ---------- */
+
+/* Une demande perd la moitié de son poids en 3 jours : la liste suit son état du moment. */
+const HALF_LIFE = 3 * 86400000;
+let usage = (u => (Array.isArray(u) ? u.filter(x => x && x.say && x.label && x.t) : []))(Store.get('usage'));
+let lastUse = null; // pour annuler si « Ce n'est pas ça »
+const saveUsage = () => Store.set('usage', usage);
+const useWeight = u => u.n * 0.5 ** (Math.max(0, Date.now() - u.t) / HALF_LIFE);
+
+function countUse(item, again) {
+  if (again) return; // « Répéter » n'est pas une nouvelle demande
+  lastUse = null;
+  if (!canFav(item)) return;
+  lastUse = { say: item.say, before: usage };
+  const old = usage.find(u => u.say === item.say);
+  usage = [{ ...favCopy(item), n: (old ? useWeight(old) : 0) + 1, t: Date.now() }, ...usage.filter(u => u !== old)].slice(0, 60);
+  saveUsage();
+}
+function forgetUse(item) {
+  if (!lastUse || !item || lastUse.say !== item.say) return;
+  usage = lastUse.before;
+  lastUse = null;
+  saveUsage();
+}
+
+function openUsual() {
+  if (!usage.length) {
+    return push({ title: 'Souvent', header: () => 'Ses demandes habituelles apparaîtront ici.', items: () => [{ label: 'Compris', icon: 'oui', act: goHome }] });
+  }
+  const [last, ...others] = usage; // la plus récente est toujours en tête
+  const usual = others.sort((a, b) => useWeight(b) - useWeight(a)).slice(0, MAX - 1);
+  const items = asInMenu([last, ...usual]);
+  Object.assign(items[0], { often: true, tag: 'Dernière demande' });
+  push({ title: 'Souvent', items: () => items });
+}
+
+/* Phrase modifiée ou supprimée par la famille : favoris et habitudes suivent. */
+function relinkPhrase(say, x) {
+  const swap = list => list.flatMap(f => (f.say !== say ? [f] : x ? [{ ...f, ...favCopy(x) }] : []));
+  favs = swap(favs);
+  usage = swap(usage);
+  lastUse = null;
+  saveFavs();
+  saveUsage();
 }
 
 /* ---------- Appel sonore ---------- */
@@ -629,7 +689,7 @@ function commitTouch() {
   // « Tête » seulement : une main posée ne choisit rien, tant que la caméra marche.
   if (!S.touch && camState === 'on' && view === 'menu') return;
   const isLow = low.height && y >= low.top - 4;
-  if (isLow) gesture(x < innerWidth / 2 ? 'bottom' : 'stop');
+  if (isLow) gesture(x < innerWidth / 2 ? 'bottom' : 'stop', view === 'menu' && bottom.pair && x < innerWidth / 2 ? (x < innerWidth / 4 ? 0 : 1) : -1);
   else {
     const side = x < innerWidth / 2 ? 0 : 1;
     gesture(side ? 'right' : 'left', S.direct && duo() && view === 'menu' ? rowAt(side, y) : -1);
@@ -678,7 +738,7 @@ addEventListener('keydown', e => {
 
 function setProgress(dir, p) {
   const z = $('zones').children;
-  const target = !dir ? null : !duo() ? scanTarget()
+  const target = !dir ? null : !duo() ? (scanTarget().closest('#other') || scanTarget())
     : dir === 'vert' ? $('other') : z[dir === 'right' && z.length > 1 ? 1 : 0];
   for (const e of [...z, $('other'), $('stop')]) e.style.setProperty('--p', e === target ? p : 0);
 }
@@ -810,9 +870,8 @@ function addFamily(family) {
   for (const { from, label, say } of family.name) {
     const x = all.find(y => y.say === from); // déjà changée par la famille : on n'y touche pas
     if (!x) continue;
-    const fav = favs.findIndex(f => f.say === from);
     Object.assign(x, { was: x.was || from, label, say });
-    if (fav >= 0) favs[fav] = favCopy(x);
+    relinkPhrase(from, x);
   }
   for (const { group, label, icon, say } of family.add) {
     const list = all.find(x => x.children && x.label === group);
@@ -966,6 +1025,8 @@ function openSettings() {
       button('Modifier les phrases', () => editList([]))),
     el('div', { className: 'row' }, el('span', {}, `Ses favoris : ${favs.length} sur ${MAX_FAVS}`),
       button('Modifier les favoris', editFavs)),
+    el('div', { className: 'row' }, el('span', {}, 'Bouton « Souvent » : ses demandes sont comptées dans cette tablette. À effacer après vos essais.'),
+      button(usage.length ? 'Effacer le compte' : 'Rien à effacer', e => { usage = []; lastUse = null; saveUsage(); e.currentTarget.textContent = 'Effacé'; })),
   );
 }
 
@@ -1112,14 +1173,13 @@ function editItem(path, i, folder = false) {
   const save = () => {
     if (!label.value.trim() || (hasSay && !say.value.trim())) { note.textContent = 'Il manque un texte.'; return; }
     if (i >= 0 && it.say && !it.was) it.was = it.say;
-    const fav = favs.findIndex(f => f.say === it.say);
+    const before = it.say;
     it.label = label.value.trim();
     it.icon = icon;
     if (hasSay) it.say = say.value.trim();
     if (often) it.often = true; else delete it.often;
     if (i < 0) list.push(it);
-    // Le favori suit la nouvelle formulation.
-    if (i >= 0 && fav >= 0) { favs[fav] = favCopy(it); saveFavs(); }
+    if (i >= 0 && before) relinkPhrase(before, it);
     note.textContent = saveMenu() ? '' : 'Impossible d’enregistrer dans la tablette.';
     if (!note.textContent) editList(path);
   };
@@ -1138,7 +1198,7 @@ function editItem(path, i, folder = false) {
       button('Enregistrer', save, 'main'),
       hasSay ? button('Écouter', () => Voice.speak(say.value, { loud: true })) : null,
       i < 0 ? null : button(it.children ? 'Supprimer la catégorie et son contenu' : 'Supprimer', e => {
-        if (e.currentTarget.dataset.sure) { if (it.say) removeFav(it); list.splice(i, 1); saveMenu(); editList(path); return; }
+        if (e.currentTarget.dataset.sure) { if (it.say) relinkPhrase(it.say, null); list.splice(i, 1); saveMenu(); editList(path); return; }
         e.currentTarget.dataset.sure = '1';
         e.currentTarget.textContent = 'Toucher encore pour supprimer';
       }, 'danger')),

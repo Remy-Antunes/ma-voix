@@ -95,6 +95,13 @@ body.resting #bar { opacity: .35; }
 #low > #stop { background: var(--right-low); }
 #low > div { gap: 1.6vw; }
 #low span { position: relative; }
+#low > .pair { flex: 0 0 50%; padding: 0; gap: 0; }
+#low .half { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: center; gap: 1vw; padding: 0 1.4vw; font-size: min(2.9vw, 6vh); }
+#low .half + .half { border-left: 1px solid var(--line); }
+#low .half .pic { width: min(4.6vw, 9vh); height: min(4.6vw, 9vh); }
+#low .half.picked { background: var(--ink); color: var(--dark); }
+.zone.many .label:has(small) { font-size: calc(var(--s) * .76); }
+.label small { display: block; margin-bottom: .3em; font-size: max(.42em, 15px); font-weight: 500; letter-spacing: 0; opacity: .85; }
 #low .pic { width: min(6vw, 9.5vh); height: min(6vw, 9.5vh); }
 
 /* Direct : chaque ligne devient une grande touche */
@@ -106,7 +113,7 @@ body.resting #bar { opacity: .35; }
 .zone.many .row-item.picked { background: var(--ink); color: var(--dark); }
 
 /* Un seul geste : la partie proposée reste allumée */
-.scanning .zone:not(.scan), .scanning #low > :not(.scan) { opacity: .28; }
+.scanning .zone:not(.scan), .scanning #low > :not(.scan):not(:has(.scan)), .scanning .pair:has(.scan) > .half:not(.scan) { opacity: .28; }
 .scan::after { content: ''; position: absolute; inset: 0; border: 8px solid var(--ink); }
 
 @media (prefers-reduced-motion: no-preference) {
