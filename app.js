@@ -144,6 +144,8 @@ function beep(times) {
  *   trail  : moitiés déjà choisies (0 = gauche, 1 = droite)
  *   cut    : place de la première coupure si ce n'est pas le milieu
  *   bottom : choix du bas ; « Retour » si absent
+ *   heads  : titres des deux moitiés
+ *   grid   : page des favoris, 18 cases ; edit : les signes « − » sont affichés
  */
 const MAX = 8;
 let view = 'start';          // start | rest | menu | answer | panel
@@ -196,14 +198,14 @@ function screenItems(f) {
   const all = f.items();
   if (f.cut || all.length <= MAX) return all;
   const from = f.from || 0, next = from + MAX - 1;
-  const more = { label: 'Autres', icon: 'suivant', often: !!f.favorites, act: () => { f.from = next < all.length ? next : 0; f.trail = []; show(); } };
+  const more = { label: 'Autres', icon: 'suivant', act: () => { f.from = next < all.length ? next : 0; f.trail = []; show(); } };
   return [...all.slice(from, next), more];
 }
 
 function bottomItem(f) {
   const back = act => ({ label: 'Retour', icon: 'retour', act });
   if (f.trail.length) return back(() => { f.trail.pop(); show(); });
-  return f.bottom || back(goBack);
+  return (f.grid ? favLow(f) : f.bottom) || back(goBack);
 }
 
 const typo = s => s.replace(/'/g, '’');
@@ -221,7 +223,7 @@ function zone(group, i, header, rows) {
   const cls = 'zone' + (i ? ' r' : '');
   // Un mot très long ne se coupe pas : il est écrit plus petit.
   const long = x => x.label.split(/[\s-]/).some(m => m.length > 12);
-  const label = x => el('span', { className: long(x) ? 'label long' : 'label' }, x.tag ? el('small', {}, x.tag) : '', typo(x.label));
+  const label = x => el('span', { className: long(x) ? 'label long' : 'label' }, typo(x.label));
   const fill = el('i', { className: 'fill' });
   if (group.length === 1) {
     const x = group[0];
@@ -237,7 +239,7 @@ function render() {
   setView('menu');
   busy = false;
   const f = current();
-  halves = split(screenItems(f), f.cut);
+  halves = f.grid ? favHalves(f) : split(screenItems(f), f.cut);
   for (const side of f.trail) halves = split(halves[side]);
   bottom = bottomItem(f);
   scanPos = 0;
@@ -248,7 +250,8 @@ function render() {
   $('menu').classList.toggle('has-message', !!header);
   $('menu').classList.toggle('scanning', !duo());
   $('menu').classList.toggle('direct', S.direct && S.touch && duo());
-  $('zones').replaceChildren(...halves.filter(g => g.length).map((g, i) => zone(g, i, header, Math.max(halves[0].length, halves[1].length))));
+  $('zones').replaceChildren(...onGrid() ? [0, 1].map(i => gridZone(i, f)) : halves.filter(g => g.length).map((g, i) => zone(g, i, header, Math.max(halves[0].length, halves[1].length))));
+  if (f.heads && !f.trail.length) [...$('zones').children].forEach((z, i) => z.prepend(el('b', { className: 'head' }, f.heads[i])));
   for (const [e, x] of [[$('other'), bottom], [$('stop'), { label: 'Arrêter', icon: 'dormir' }]]) {
     const inside = y => [pic(y), el('span', {}, typo(y.label))].filter(Boolean);
     e.replaceChildren(el('i', { className: 'fill' }), ...(x.pair ? x.pair.map(y => el('div', { className: 'half' }, ...inside(y))) : inside(x)));
@@ -276,7 +279,8 @@ function readChoices() {
   if (view !== 'menu') return;
   let text, next = armIdle;
   if (duo()) {
-    text = halves[1].length ? `Gauche : ${spoken(halves[0])}. Droite : ${spoken(halves[1])}.` : spoken(halves[0]);
+    text = onGrid() ? halves.map((h, i) => (h.length ? `${i ? 'Droite' : 'Gauche'} : ${spoken(h)}.` : '')).join(' ')
+      : halves[1].length ? `Gauche : ${spoken(halves[0])}. Droite : ${spoken(halves[1])}.` : spoken(halves[0]);
   } else {
     text = scanPos < zoneCount() ? spoken(halves[scanPos]) : scanTarget() === $('stop') ? 'Arrêter' : bottom.pair ? bottom.pair[scanPos - zoneCount()].label : bottom.label;
     next = () => { stepTimer = setTimeout(scanNext, S.scan); };
@@ -367,27 +371,33 @@ function gesture(dir, row = -1) {
     dir = ['left', 'right'].slice(0, zoneCount())[scanPos] || (scanTarget() === $('stop') ? 'stop' : 'bottom');
     row = dir === 'bottom' && bottom.pair ? scanPos - zoneCount() : -1;
   }
-  const side = dir === 'right' && halves[1].length ? 1 : 0;
+  const side = dir === 'right' && (halves[1].length || onGrid()) ? 1 : 0;
   const two = dir === 'bottom' && row >= 0 && bottom.pair;
   const group = row >= 0 && !two ? [halves[side][row]] : halves[side];
   const low = { bottom: two ? lowHalves()[row] : $('other'), stop: $('stop') }[dir];
   if (!low && !group.length) return;
 
+  const zoneEl = $('zones').children[side], lowItem = two ? bottom.pair[row] : bottom;
+  confirmPick(low || (row >= 0 && zoneEl.querySelectorAll('.row-item')[row]) || zoneEl, f => {
+    if (dir === 'stop') stopNow();
+    else if (dir === 'bottom') act(lowItem);
+    else if (group.length === 1) act(group[0]);
+    else { f.trail.push(side); show(); }
+  });
+}
+
+/* Le choix s'allume un instant, puis s'exécute. */
+function confirmPick(target, run) {
   busy = true;
   lockUntil = now() + 1000;
   Voice.stop();
   clearTimeout(idleTimer);
   clearTimeout(stepTimer);
   scanLoops = 0;
-  const zoneEl = $('zones').children[side];
-  (low || (row >= 0 && zoneEl.querySelectorAll('.row-item')[row]) || zoneEl).classList.add('picked');
-  const f = current(), lowItem = two ? bottom.pair[row] : bottom;
+  target.classList.add('picked');
+  const f = current();
   setTimeout(() => {
-    if (view !== 'menu' || f !== current()) return; // l'aidant a changé d'écran entre-temps
-    if (dir === 'stop') stopNow();
-    else if (dir === 'bottom') act(lowItem);
-    else if (group.length === 1) act(group[0]);
-    else { f.trail.push(side); show(); }
+    if (view === 'menu' && f === current()) run(f); // sinon l'aidant a changé d'écran entre-temps
   }, 300);
 }
 
@@ -454,8 +464,19 @@ function notThat() {
 
 /* ---------- Favoris : ses phrases à lui, sans refaire tout le parcours ---------- */
 
-const MAX_FAVS = 20;
-let favs = (f => (Array.isArray(f) ? f.filter(x => x && x.say && x.label) : []))(Store.get('favoris'));
+// Une page de 18 cases : 3 lignes de 6, soit 9 cases dans chaque moitié de l'écran.
+const MAX_FAVS = 18, COLS = 6;
+const GONE = ["Je voudrais parler de la suite, et de ce que je souhaite."]; // retirée du menu : ne revient pas par les favoris ou « Souvent »
+const kept = list => (Array.isArray(list) ? list.filter(x => x && x.say && x.label && !GONE.includes(x.say)) : []);
+let favs = placeFavs(kept(Store.get('favoris')));
+
+/* Chaque favori garde sa case (slot) ; sans case valable, il prend la première libre. */
+function placeFavs(list) {
+  const taken = new Set(), ok = s => Number.isInteger(s) && s >= 0 && s < MAX_FAVS && !taken.has(s);
+  const placed = list.slice(0, MAX_FAVS).map(f => (ok(f.slot) ? (taken.add(f.slot), f) : { ...f, slot: -1 }));
+  for (const f of placed) if (f.slot < 0) { f.slot = 0; while (taken.has(f.slot)) f.slot++; taken.add(f.slot); }
+  return placed.sort((a, b) => a.slot - b.slot);
+}
 const saveFavs = () => Store.set('favoris', favs);
 const followUps = new Set(Object.values(FOLLOW).flat());
 const canFav = x => !!x.say && !x.stay && !followUps.has(x);
@@ -465,7 +486,7 @@ const allPhrases = list => list.flatMap(x => [x, ...(x.children ? allPhrases(x.c
 /* La phrase telle qu'elle est aujourd'hui dans le menu, avec sa suite ; sinon la copie gardée (mot épelé). */
 const asInMenu = list => {
   const all = allPhrases(menu);
-  return list.map(f => ({ ...(all.find(x => x.say === f.say) || f), often: false }));
+  return list.map(f => ({ ...(all.find(x => x.say === f.say) || f), often: false, slot: f.slot }));
 };
 const favItems = () => asInMenu(favs);
 
@@ -475,10 +496,10 @@ function favCopy(x) {
   for (const k of ['alert', 'follow', 'pain']) if (x[k]) copy[k] = x[k];
   return copy;
 }
-function addFav(x) {
+function addFav(x, slot = -1) {
   if (isFav(x)) return true;
   if (favs.length >= MAX_FAVS) return false;
-  favs.push(favCopy(x));
+  favs = placeFavs([...favs, { ...favCopy(x), slot }]);
   saveFavs();
   return true;
 }
@@ -491,7 +512,7 @@ function starButton(x) {
   const paint = full => {
     b.setAttribute('aria-pressed', String(isFav(x)));
     b.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${PICS.favori}</svg>`;
-    b.append(el('span', {}, full ? 'Déjà 20 favoris' : isFav(x) ? 'En favori' : 'Ajouter'));
+    b.append(el('span', {}, full ? `Déjà ${MAX_FAVS} favoris` : isFav(x) ? 'En favori' : 'Ajouter'));
   };
   b.addEventListener('pointerdown', e => e.stopPropagation());
   b.addEventListener('click', () => {
@@ -505,25 +526,78 @@ function starButton(x) {
   return b;
 }
 
-const favFrame = () => ({
-  title: 'Favoris', favorites: true, trail: [],
-  items: () => [
-    ...favItems(),
-    favs.length ? { label: 'Modifier', icon: 'autre', act: changeFavorites } : { label: 'Ajouter', icon: 'plus', act: () => chooseFavorite() },
-  ],
-});
+const favFrame = () => ({ title: 'Favoris', grid: true, edit: false, trail: [] });
+/* Les 18 cases sont affichées ; après un choix par moitié, les favoris restants passent en liste. */
+const onGrid = () => !!current().grid && !current().trail.length;
+const slotSide = slot => (slot % COLS < COLS / 2 ? 0 : 1);
 
-function changeFavorites() {
-  push({
-    title: 'Favoris',
-    items: () => [
-      ...(favs.length < MAX_FAVS ? [{ label: 'Ajouter', icon: 'plus', act: () => chooseFavorite() }] : []),
-      { label: 'Retirer', icon: 'non', act: () => push({
-        header: () => 'Quelle phrase retirer ?',
-        items: () => favItems().map(x => ({ label: x.label, icon: x.icon, act: () => { removeFav(x); favoritesDone('Retiré des favoris.'); } })),
-      }) },
-    ],
+let freeSlot = -1; // case touchée, où ira la phrase choisie
+const addItem = slot => ({ label: 'Ajouter', icon: 'plus', act: () => { freeSlot = slot; chooseFavorite(); } });
+const favChoice = (x, edit) => (edit ? { label: x.label, icon: x.icon, act: () => dropFav(x) } : x);
+
+/* Par moitié : les favoris de chaque côté ; un côté vide propose d'en ajouter un. */
+function favHalves(f) {
+  const all = favItems();
+  return [0, 1].map(side => {
+    const mine = all.filter(x => slotSide(x.slot) === side).map(x => favChoice(x, f.edit));
+    return mine.length || f.edit ? mine : [addItem(side * COLS / 2)];
   });
+}
+
+function favLow(f) {
+  if (!favs.length) return null;
+  const edit = { label: f.edit ? 'Terminé' : 'Modifier', icon: f.edit ? 'oui' : 'autre', act: () => setEdit(!f.edit) };
+  // La tête n'a qu'un geste pour le bas : elle choisit ensuite.
+  const then = x => ({ ...x, act: () => { stack.pop(); x.act(); } });
+  return {
+    label: 'Retour ou modifier', icon: 'retour', pair: [{ label: 'Retour', icon: 'retour', act: goBack }, edit],
+    act: () => push({ title: 'Favoris', items: () => [
+      { label: 'Accueil', icon: 'retour', often: true, act: goHome }, then(edit),
+      ...(f.edit || favs.length >= MAX_FAVS ? [] : [then(addItem(-1))]),
+    ] }),
+  };
+}
+
+function setEdit(on) {
+  const f = current();
+  Object.assign(f, { edit: on, title: on ? 'Retirer un favori' : 'Favoris', trail: [] });
+  render();
+  Voice.speak(on ? 'Quelle phrase retirer ?' : 'Terminé.', { quiet: true, then: readChoices });
+}
+
+function dropFav(x) {
+  removeFav(x);
+  const f = current();
+  f.trail = [];
+  if (!favs.length) Object.assign(f, { edit: false, title: 'Favoris' });
+  render();
+  Voice.speak('Retiré des favoris.', { quiet: true, then: readChoices });
+}
+
+const SIGN = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`;
+function gridZone(side, f) {
+  const cells = el('div', { className: 'cells' }), all = favItems();
+  for (let slot = 0; slot < MAX_FAVS; slot++) {
+    if (slotSide(slot) !== side) continue;
+    const x = all.find(y => y.slot === slot);
+    const sign = el('i', { className: 'sign' });
+    sign.innerHTML = x ? SIGN('M6 12h12') : SIGN('M12 4v16M4 12h16');
+    const name = x && el('span', { className: x.label.split(/[\s-]/).some(m => m.length > 11) ? 'label long' : 'label' }, typo(x.label));
+    cells.append(x ? el('div', { className: 'cell' }, pic(x), name, f.edit ? sign : null) : el('div', { className: 'cell free' }, f.edit ? null : sign));
+  }
+  return el('div', { className: 'zone grid' + (side ? ' r' : '') }, el('i', { className: 'fill' }), cells);
+}
+
+/* « + » et « − » répondent toujours à la case touchée. Un favori aussi en « Direct » ; « Par moitié », on garde son côté. */
+function tapCell(x, y) {
+  const side = x < innerWidth / 2 ? 0 : 1;
+  const box = $('zones').children[side].querySelector('.cells'), r = box.getBoundingClientRect();
+  const at = v => Math.max(0, Math.min(2, Math.floor(v * 3)));
+  const col = at((x - r.left) / r.width), row = at((y - r.top) / r.height), slot = row * COLS + side * COLS / 2 + col;
+  const f = current(), fav = favItems().find(z => z.slot === slot);
+  if (fav && !f.edit && !S.direct) return gesture(side ? 'right' : 'left');
+  if (busy || now() < lockUntil || (!fav && f.edit)) return;
+  confirmPick(box.children[row * 3 + col], () => act(fav ? favChoice(fav, f.edit) : addItem(slot)));
 }
 
 /* Même menu que d'habitude, mais la phrase choisie est ajoutée au lieu d'être dite. */
@@ -537,7 +611,8 @@ function chooseFavorite(from) {
 }
 function pickFavorite(item) {
   if (item.children) return chooseFavorite(item);
-  favoritesDone(addFav(item) ? 'Ajouté aux favoris.' : 'Il y a déjà 20 favoris.');
+  const had = isFav(item);
+  favoritesDone(had ? 'Déjà dans les favoris.' : addFav(item, freeSlot) ? 'Ajouté aux favoris.' : `Il y a déjà ${MAX_FAVS} favoris.`);
 }
 function favoritesDone(text) {
   stack = [homeFrame(), favFrame()];
@@ -546,22 +621,21 @@ function favoritesDone(text) {
   Voice.speak(text, { quiet: true, then: readChoices });
 }
 
-/* ---------- Souvent : sa dernière demande, puis celles qu'il fait le plus ---------- */
+/* ---------- Souvent : à gauche ses dernières demandes, à droite les plus utilisées sur 24 heures ---------- */
 
-/* Une demande perd la moitié de son poids en 3 jours : la liste suit son état du moment. */
-const HALF_LIFE = 3 * 86400000;
-let usage = (u => (Array.isArray(u) ? u.filter(x => x && x.say && x.label && x.t) : []))(Store.get('usage'));
+const DAY = 86400000;
+let usage = kept(Store.get('usage')).filter(x => x.t); // la plus récente en tête ; times : heures des dernières 24 h
 let lastUse = null; // pour annuler si « Ce n'est pas ça »
 const saveUsage = () => Store.set('usage', usage);
-const useWeight = u => u.n * 0.5 ** (Math.max(0, Date.now() - u.t) / HALF_LIFE);
+const today = u => (u.times || [u.t]).filter(t => Math.abs(Date.now() - t) < DAY);
 
 function countUse(item, again) {
   if (again) return; // « Répéter » n'est pas une nouvelle demande
   lastUse = null;
   if (!canFav(item)) return;
   lastUse = { say: item.say, before: usage };
-  const old = usage.find(u => u.say === item.say);
-  usage = [{ ...favCopy(item), n: (old ? useWeight(old) : 0) + 1, t: Date.now() }, ...usage.filter(u => u !== old)].slice(0, 60);
+  const old = usage.find(u => u.say === item.say), t = Date.now();
+  usage = [{ ...favCopy(item), t, times: [...(old ? today(old) : []), t] }, ...usage.filter(u => u !== old)].slice(0, 60);
   saveUsage();
 }
 function forgetUse(item) {
@@ -575,11 +649,11 @@ function openUsual() {
   if (!usage.length) {
     return push({ title: 'Souvent', header: () => 'Ses demandes habituelles apparaîtront ici.', items: () => [{ label: 'Compris', icon: 'oui', act: goHome }] });
   }
-  const [last, ...others] = usage; // la plus récente est toujours en tête
-  const usual = others.sort((a, b) => useWeight(b) - useWeight(a)).slice(0, MAX - 1);
-  const items = asInMenu([last, ...usual]);
-  Object.assign(items[0], { often: true, tag: 'Dernière demande' });
-  push({ title: 'Souvent', items: () => items });
+  const side = MAX / 2, last = asInMenu(usage.slice(0, side));
+  // À nombre égal, la plus récente d'abord (l'ordre de départ est conservé).
+  const most = asInMenu(usage.filter(u => today(u).length).sort((a, b) => today(b).length - today(a).length).slice(0, side));
+  for (const list of [last, most]) if (list.length) list[0].often = true;
+  push({ title: 'Souvent', heads: ['Dernières demandes', 'Les plus utilisées sur 24 h'], cut: last.length, items: () => [...last, ...most] });
 }
 
 /* Phrase modifiée ou supprimée par la famille : favoris et habitudes suivent. */
@@ -665,6 +739,7 @@ function commitTouch() {
   if (!S.touch && camState === 'on' && view === 'menu') return;
   const isLow = low.height && y >= low.top - 4;
   if (isLow) gesture(x < innerWidth / 2 ? 'bottom' : 'stop', view === 'menu' && bottom.pair && x < innerWidth / 2 ? (x < innerWidth / 4 ? 0 : 1) : -1);
+  else if (view === 'menu' && duo() && onGrid()) tapCell(x, y);
   else {
     const side = x < innerWidth / 2 ? 0 : 1;
     gesture(side ? 'right' : 'left', S.direct && duo() && view === 'menu' ? rowAt(side, y) : -1);
@@ -1110,9 +1185,9 @@ function editFavs() {
   const others = allPhrases(menu).filter(x => canFav(x) && !isFav(x));
   panel(
     head('Favoris', openSettings, 'Retour'),
-    el('p', {}, `${favs.length} sur ${MAX_FAVS}. Ils s’ouvrent en bas à gauche de l’accueil, dans cet ordre : les premiers demandent le moins de gestes.`),
-    ...favItems().map((x, i) => line(x, button('▲', () => { if (i) [favs[i - 1], favs[i]] = [favs[i], favs[i - 1]]; redo(); }))),
-    el('h2', {}, favs.length < MAX_FAVS ? 'Ajouter' : 'Déjà 20 favoris : retirez-en un pour en ajouter'),
+    el('p', {}, `${favs.length} sur ${MAX_FAVS}. Même ordre que sur la page des favoris, de gauche à droite.`),
+    ...favItems().map((x, i) => line(x, button('▲', () => { if (i) { [favs[i - 1].slot, favs[i].slot] = [favs[i].slot, favs[i - 1].slot]; favs = placeFavs(favs); } redo(); }))),
+    el('h2', {}, favs.length < MAX_FAVS ? 'Ajouter' : `Déjà ${MAX_FAVS} favoris : retirez-en un pour en ajouter`),
     ...(favs.length < MAX_FAVS ? others.map(x => line(x)) : []),
   );
 }

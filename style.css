@@ -100,8 +100,6 @@ body.resting #bar { opacity: .35; }
 #low .half + .half { border-left: 1px solid var(--line); }
 #low .half .pic { width: min(4.6vw, 9vh); height: min(4.6vw, 9vh); }
 #low .half.picked { background: var(--ink); color: var(--dark); }
-.zone.many .label:has(small) { font-size: calc(var(--s) * .76); }
-.label small { display: block; margin-bottom: .3em; font-size: max(.42em, 15px); font-weight: 500; letter-spacing: 0; opacity: .85; }
 #low .pic { width: min(6vw, 9.5vh); height: min(6vw, 9.5vh); }
 
 /* Direct : chaque ligne devient une grande touche */
@@ -111,6 +109,26 @@ body.resting #bar { opacity: .35; }
 @media (orientation: landscape) { .direct.has-message .zone.many .row-item { --s: min(4.2vw, calc(24vh / var(--n))); } }
 .zone.many .label.long { font-size: calc(var(--s) * .8); }
 .zone.many .row-item.picked { background: var(--ink); color: var(--dark); }
+
+/* Souvent : un titre par moitié */
+.zone > .head { flex: none; font-size: clamp(17px, 3.2vh, 28px); font-weight: 500; line-height: 1.2; opacity: .85; }
+.zone.many > .head { padding: 1.6vh 0 .4vh; }
+.zone.many > .head ~ .row-item, .direct .zone.many > .head ~ .row-item { --s: min(4.6vw, calc(27vh / var(--n))); }
+.direct .zone.many > .head { padding: .4vh .6vw 0; }
+
+/* Favoris : 18 cases, 9 par moitié */
+.zone.grid { padding: 1.4vh 1vw; }
+.cells { flex: 1; min-height: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 1.2vh .8vw; }
+.cell { position: relative; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8vh; padding: .8vh .5vw; border-radius: 12px; background: #ffffff1f; text-align: center; --s: min(1.95vw, 3.5vh); }
+.cell .pic { width: min(7vw, 10.5vh); height: min(7vw, 10.5vh); }
+.cells .cell .label { font-size: var(--s); line-height: 1.08; letter-spacing: -.01em; }
+.cells .cell .label.long { font-size: calc(var(--s) * .8); }
+.cell.free { background: none; border: 2px dashed #ffffff4d; }
+.cell.free .sign { width: min(5vw, 8vh); height: min(5vw, 8vh); opacity: .8; }
+.cell.free:empty { opacity: .4; }
+.sign { display: block; line-height: 0; }
+.cell:not(.free) .sign { position: absolute; top: .8vh; right: .5vw; width: max(28px, 3vw); height: max(28px, 3vw); border-radius: 50%; background: var(--alert); color: var(--dark); }
+.cell.picked { background: var(--ink); color: var(--dark); }
 
 /* Un seul geste : la partie proposée reste allumée */
 .scanning .zone:not(.scan), .scanning #low > :not(.scan):not(:has(.scan)), .scanning .pair:has(.scan) > .half:not(.scan) { opacity: .28; }
@@ -183,4 +201,6 @@ input, textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; b
   .zone .label { font-size: min(7.2vw, 9vh); }
   .zone .say { font-size: 3.4vw; }
   .zone.many .row-item, .has-message .zone.many .row-item { --s: min(5.4vw, calc(30vh / var(--n))); }
+  .cell { --s: min(2.7vw, 2.4vh); }
+  .cell .pic { width: 10vw; height: 10vw; }
 }
