@@ -45,7 +45,14 @@ const PICS = (() => {
   const woman = bust(longHair(H), R, r, topHair(H));
   const mum = bust(longHair('#8a5636'), T, t, topHair('#8a5636'));
   const dad = bust('', S, s, shortHair('#6d625a') + f('M34 42c0 16 7 23 16 23s16-7 16-23c-3 7-6 9-16 9s-13-2-16-9Z', '#6d625a'));
-  const boy = bust('', T, t, f('M31 34C24 14 36 3 52 6c14-1 23 12 18 28-4-7-9-10-15-10-9 3-18 2-21 4Z', H));
+  const lad = (h, c, d) => bust('', c, d, f('M31 34C24 14 36 3 52 6c14-1 23 12 18 28-4-7-9-10-15-10-9 3-18 2-21 4Z', h));
+  const boy = lad(H, T, t);
+  // Proches : même trait, couleurs différentes pour les distinguer.
+  const kin = {
+    cousin_1: lad('#5a3a2c', S, s), cousin_2: bust('', R, r, shortHair(H)), cousin_3: lad('#8a5636', W, w), cousin_4: bust('', T, t, shortHair('#8a5636')), cousin_5: lad('#241a17', R, r),
+    tonton_1: bust('', T, t, shortHair('#6d625a')), tonton_2: bust('', W, w, shortHair(H) + f('M34 42c0 16 7 23 16 23s16-7 16-23c-3 7-6 9-16 9s-13-2-16-9Z', H)),
+    tata_1: bust(longHair(H), S, s, topHair(H)), tata_2: bust(longHair('#b9824f'), T, t, topHair('#b9824f')),
+  };
   const gran = bust(o(50, 12, 11, W), R, r, f('M31 38C25 18 36 10 50 10s25 8 19 28c-3-9-9-14-19-14s-16 5-19 14Z', W) + `<g fill="none" stroke="${K}" stroke-width="2.5"><circle cx="42" cy="39" r="6"/><circle cx="58" cy="39" r="6"/><path d="M48 39h4"/></g>`);
   const nurse = bust(longHair('#5a3a2c'), W, w, topHair('#5a3a2c') + cross(68, 86, 7, R));
   const doctor = bust('', W, w, shortHair(H) + l('M36 70c0 14 4 18 12 18M64 70v12', t, 4) + o(64, 86, 5, T));
@@ -139,7 +146,7 @@ const PICS = (() => {
     son: speaker + l('M62 36q12 14 0 28M74 24q24 26 0 52', T, 7), calme: speaker + l('M64 38 90 64M90 38 64 64', R, 8),
     // Famille
     aime: heart(R, r), merci: flowers, main: hold, stop: f('M31 6h38l25 25v38L69 94H31L6 69V31Z', R) + f('M69 6l25 25v38L69 94H50c30-20 30-66 0-88Z', r) + at(24, 20, .56, hand), voir: two,
-    copine: woman, maman: mum, papa: dad, frere: boy, mamie: gran, amis: at(-10, 16, .66, boy) + at(44, 16, .66, dad) + at(14, 22, .74, woman), video: phone,
+    copine: woman, maman: mum, papa: dad, frere: boy, mamie: gran, ...kin, cousins: at(-10, 16, .66, kin.cousin_1) + at(44, 16, .66, kin.cousin_4) + at(14, 22, .74, kin.cousin_2), tontons: at(-6, 6, .72, kin.tonton_1) + at(34, 14, .84, kin.tata_1), amis: at(-10, 16, .66, boy) + at(44, 16, .66, dad) + at(14, 22, .74, woman), video: phone,
     discuter: at(0, 0, .72, bubble(W)) + at(100, 32, .66, `<g transform="scale(-1 1)">${bubble(S)}</g>`) + o(20, 29, 4, K) + o(35, 29, 4, K) + o(50, 29, 4, K), reste: f('M24 8h36q8 0 8 8v42H16V16q0-8 8-8Z', T) + f('M54 8h6q8 0 8 8v42H50Z', t) + b(12, 56, 62, 13, W, 5) + l('M20 70v24M66 70v24', w, 7),
     autre: o(18, 50, 11, W) + o(50, 50, 11, S) + o(82, 50, 11, T), epeler: turn(-6, b(6, 22, 42, 50, W, 5)) + turn(5, b(52, 26, 42, 50, S, 5)) + turn(-6, l('M17 62 27 34 37 62M21 53h12', K, 5)) + turn(5, l('M64 38v26M64 38h8a6 6 0 0 1 0 12h-8 10a7 7 0 0 1 0 14H64', K, 5)),
     important: bubble(S, mark('!')), nuage: f('M26 60a19 19 0 0 1 2-38 25 25 0 0 1 47 6 17 17 0 0 1 1 32Z', W) + f('M75 28a17 17 0 0 1 1 32H50c20-4 26-16 25-32Z', w) + l('M30 74l-4 14M50 74l-4 14M70 74l-4 14', T, 6), comprends: head() + star(54, 38, 21, S),

@@ -20,7 +20,7 @@
  */
 /* À augmenter dès que DEFAULT_MENU change : la tablette reprend alors le nouveau menu
  * et y remet les phrases ajoutées par la famille. Toute phrase supprimée va dans RETIRED. */
-const MENU_VERSION = 8;
+const MENU_VERSION = 9;
 
 const DEFAULT_MENU = [
   // À gauche : ce dont il a besoin le plus souvent, au plus près.
@@ -140,7 +140,13 @@ const DEFAULT_MENU = [
       { label: 'Papa', icon: 'papa', say: 'Je voudrais voir papa.' },
       { label: 'Mon frère', icon: 'frere', say: 'Je voudrais voir mon frère.' },
       { label: 'Mamie', icon: 'mamie', say: 'Je voudrais voir mamie.' },
-      { label: 'Mes amis', icon: 'amis', say: 'Je voudrais voir mes amis.' },
+      // Les prénoms s'ajoutent sur la tablette, par un lien privé : jamais ici.
+      { label: 'Cousins', icon: 'cousins', children: [
+        { label: 'Tous mes cousins', icon: 'cousins', say: 'Je voudrais voir mes cousins.' },
+      ] },
+      { label: 'Tontons, tatas', icon: 'tontons', children: [
+        { label: 'Tous ensemble', icon: 'tontons', say: 'Je voudrais voir mes tontons et mes tatas.' },
+      ] },
       { label: 'Appel vidéo', icon: 'video', say: 'Je voudrais faire un appel vidéo. Proposez-moi des prénoms.' },
     ] },
     { label: 'Discuter', icon: 'discuter', say: "J'ai envie de parler avec vous." },
@@ -201,6 +207,7 @@ const RARE_LETTERS = 'GBFHJXYZKW';
 
 /* Phrases d'anciennes versions, retirées depuis : sert à reconnaître celles que la famille a ajoutées. */
 const RETIRED = [
+  "Je voudrais voir mes amis.",
   "Je suis angoissé. J'ai besoin de quelque chose pour me calmer.",
   "Oui.",
   "Non.",
