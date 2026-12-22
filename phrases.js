@@ -20,7 +20,7 @@
  */
 /* À augmenter dès que DEFAULT_MENU change : la tablette reprend alors le nouveau menu
  * et y remet les phrases ajoutées par la famille. Toute phrase supprimée va dans RETIRED. */
-const MENU_VERSION = 9;
+const MENU_VERSION = 10;
 
 const DEFAULT_MENU = [
   // À gauche : ce dont il a besoin le plus souvent, au plus près.
@@ -135,19 +135,20 @@ const DEFAULT_MENU = [
     { label: 'Prends ma main', icon: 'main', say: 'Prends ma main.' },
     { label: 'Stop', icon: 'stop', say: "Stop. Arrêtez, s'il vous plaît.", alert: true },
     { label: 'Voir quelqu’un', icon: 'amis', often: true, children: [
-      { label: 'Ma copine', icon: 'copine', say: 'Je voudrais voir ma copine.', often: true },
-      { label: 'Maman', icon: 'maman', say: 'Je voudrais voir maman.' },
-      { label: 'Papa', icon: 'papa', say: 'Je voudrais voir papa.' },
-      { label: 'Mon frère', icon: 'frere', say: 'Je voudrais voir mon frère.' },
-      { label: 'Mamie', icon: 'mamie', say: 'Je voudrais voir mamie.' },
       // Les prénoms s'ajoutent sur la tablette, par un lien privé : jamais ici.
-      { label: 'Cousins', icon: 'cousins', children: [
-        { label: 'Tous mes cousins', icon: 'cousins', say: 'Je voudrais voir mes cousins.' },
-      ] },
+      // Ordre étudié : Maman, Papa, frère et mamie en un geste de moins que la vidéo.
+      { label: 'Ma copine', icon: 'copine', say: 'Je voudrais voir ma copine.', often: true },
+      { label: 'Appel vidéo', icon: 'video', say: 'Je voudrais faire un appel vidéo. Proposez-moi des prénoms.' },
       { label: 'Tontons, tatas', icon: 'tontons', children: [
         { label: 'Tous ensemble', icon: 'tontons', say: 'Je voudrais voir mes tontons et mes tatas.' },
       ] },
-      { label: 'Appel vidéo', icon: 'video', say: 'Je voudrais faire un appel vidéo. Proposez-moi des prénoms.' },
+      { label: 'Mon frère', icon: 'frere', say: 'Je voudrais voir mon frère.' },
+      { label: 'Maman', icon: 'maman', say: 'Je voudrais voir maman.' },
+      { label: 'Papa', icon: 'papa', say: 'Je voudrais voir papa.' },
+      { label: 'Mamie', icon: 'mamie', say: 'Je voudrais voir mamie.' },
+      { label: 'Cousins', icon: 'cousins', children: [
+        { label: 'Tous mes cousins', icon: 'cousins', say: 'Je voudrais voir mes cousins.' },
+      ] },
     ] },
     { label: 'Discuter', icon: 'discuter', say: "J'ai envie de parler avec vous." },
     { label: 'Reste avec moi', icon: 'reste', say: 'Reste avec moi.' },
