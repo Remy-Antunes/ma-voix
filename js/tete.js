@@ -6,7 +6,7 @@
  * - Un geste = dépasser un seuil personnel et tenir un court instant.
  * - Il faut revenir vers le repos avant de pouvoir refaire un geste.
  */
-class HeadTracker {
+export class HeadTracker {
   constructor({ onGesture, onProgress, onCenter, onHold = () => {} }) {
     this.onGesture = onGesture;   // ('left' | 'right' | 'vert')
     this.onProgress = onProgress; // (direction | null, 0..1)

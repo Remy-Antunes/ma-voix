@@ -2,7 +2,7 @@
  * Illustrations dessinées pour l'application : aplats, une ombre, une lumière.
  * Chaque dessin tient dans un carré de 100 × 100. Aucun fichier à télécharger.
  */
-const PICS = (() => {
+export const PICS = (() => {
   // Ivoire, sable, bleu d'eau, corail, peau : une teinte claire et son ombre.
   const W = '#f7f0e4', w = '#cfc1ac', S = '#f0bd72', s = '#c98d45', T = '#8fd0c6', t = '#4f9f98', R = '#ee7f61', r = '#bf4f38', P = '#e9bb94', p = '#c68f68', K = '#17201f', H = '#3a2a24';
   const f = (d, c, x = '') => `<path d="${d}" fill="${c}" ${x}/>`;
@@ -169,5 +169,5 @@ const PICS = (() => {
 })();
 
 /* Dessin d'un choix ; une phrase ajoutée par la famille reçoit une bulle si aucun dessin n'est choisi. */
-const PICTURE_NAMES = Object.keys(PICS).filter(k => !k.startsWith('parole'));
-const picture = x => PICS[x.icon] || (x.say || x.children ? PICS.bulle : '');
+export const PICTURE_NAMES = Object.keys(PICS).filter(k => !k.startsWith('parole'));
+export const picture = x => PICS[x.icon] || (x.say || x.children ? PICS.bulle : '');

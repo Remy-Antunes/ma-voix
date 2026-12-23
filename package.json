@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/verifier.mjs",
+    "comparer": "node tests/comparer.mjs"
+  },
+  "devDependencies": { "playwright": "^1.60.0" }
+}

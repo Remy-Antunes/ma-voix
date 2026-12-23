@@ -8,16 +8,16 @@ Application web utilisée sur une tablette Android. Deux personnes y travaillent
 
 ## `main` est la tablette
 Tout ce qui arrive sur `main` est publié aussitôt.
-- **Phrases (`phrases.js`)** : directement sur `main`.
+- **Phrases (`js/phrases.js`)** : directement sur `main`.
 - **Tout le reste** : une branche et une pull request, fusionnée après un essai sur la vraie tablette.
 - À chaque mise en ligne, augmenter `VERSION` dans `sw.js`, sinon la tablette garde l'ancienne version.
+- Avant chaque envoi sur `main`, `npm test` doit finir par « Tout est bon. » (la première fois : `npm install`, puis `npx playwright install chromium`).
 - Si `DEFAULT_MENU` change, augmenter `MENU_VERSION` ; une phrase supprimée va dans `RETIRED`.
 
 ## Ce dépôt est public
 Ne jamais y mettre : prénoms, informations de santé, photos, vidéos, enregistrements de voix, clés d'API, fichier `.env`. Cela vaut aussi pour les messages de commit et les pull requests.
 
-## En ce moment
-La pull request n° 1 (branche `systeme`) découpe `app.js` en petits fichiers dans `js/`. Tant qu'elle n'est pas fusionnée :
-- ne pas modifier `app.js`, `camera.js`, `tete.js`, `images.js` ni `index.html` sur `main` ;
-- pour changer le code, partir de la branche `systeme` ;
-- `phrases.js` et `style.css` restent modifiables sur `main`.
+## Le code
+- Un fichier par rôle dans `js/` ; le commentaire en tête dit lequel. Un nouveau fichier s'ajoute à la liste `JS` de `sw.js`, sinon l'application ne s'ouvre plus sans wifi.
+- Tout ce qui change pendant l'usage est dans `js/etat.js`.
+- Une nouvelle fonction s'accompagne d'un usage dans `tests/scenarios.mjs`. Pour un remaniement sans changement visible, `node tests/comparer.mjs <avant> <après>` compare les deux versions écran par écran.
