@@ -2,10 +2,11 @@
  * Garde tout dans la tablette pour fonctionner sans wifi.
  * À CHAQUE mise en ligne : augmenter VERSION, sinon la tablette garde l'ancienne version.
  */
-const VERSION = 21;
+const VERSION = 22;
 const CACHE = 'ma-voix-' + VERSION;
 const LIB_CACHE = 'bibliotheque-visage';
-const OWN = ['./', 'index.html', 'style.css', 'images.js', 'phrases.js', 'tete.js', 'camera.js', 'app.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
+const JS = ['app', 'bandeau', 'base', 'calibrage', 'camera', 'choisir', 'ecran', 'editeur', 'epeler', 'etat', 'famille', 'favoris', 'images', 'menu', 'mouvements', 'navigation', 'phrases', 'reglages', 'souvent', 'stockage', 'tete', 'toucher', 'voix'];
+const OWN = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', ...JS.map(f => `js/${f}.js`)];
 const LIBS = ['cdn.jsdelivr.net', 'storage.googleapis.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const isLib = url => LIBS.includes(new URL(url).hostname);
 

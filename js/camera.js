@@ -2,7 +2,7 @@
  * Caméra frontale -> orientation de la tête.
  * L'analyse se fait dans la tablette : aucune image n'est enregistrée ni envoyée.
  */
-const Camera = (() => {
+export const Camera = (() => {
   const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
   const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
   const DEG = 180 / Math.PI;
@@ -52,7 +52,13 @@ const Camera = (() => {
       failures = 0;
     } catch (e) {
       console.warn('Analyse du visage', e);
-      if (++failures > 20) { stop(); onState('error'); return; }
+      if (++failures > 20) {
+        landmarker = null; // peut-être abîmé (mémoire graphique perdue) : le prochain démarrage en crée un neuf
+        failures = 0;
+        stop();
+        onState('error');
+        return;
+      }
     }
     // Environ 12 images par seconde, sans saturer une tablette lente.
     timer = setTimeout(tick, Math.max(30, 80 - (performance.now() - t)));

@@ -20,9 +20,9 @@
  */
 /* À augmenter dès que DEFAULT_MENU change : la tablette reprend alors le nouveau menu
  * et y remet les phrases ajoutées par la famille. Toute phrase supprimée va dans RETIRED. */
-const MENU_VERSION = 16;
+export const MENU_VERSION = 16;
 
-const DEFAULT_MENU = [
+export const DEFAULT_MENU = [
   // À gauche : ce dont il a besoin le plus souvent, au plus près.
   { label: 'Ma bouche', icon: 'bouche', often: true, children: [
     { label: 'Glaires', icon: 'glaires', say: "J'ai des glaires. Il faut me les enlever.", often: true, follow: 'mucus' },
@@ -171,7 +171,7 @@ const DEFAULT_MENU = [
 ];
 
 /* Suites proposées en un seul geste après une phrase. */
-const FOLLOW = {
+export const FOLLOW = {
   // Douleur : à quel point ?
   pain: [
     { label: 'Un peu', icon: 'peu', say: "C'est supportable." },
@@ -189,52 +189,52 @@ const FOLLOW = {
 };
 
 /* Écran ouvert par l'aidant avec le bouton « Question oui / non ». */
-const YES_NO = [
+export const YES_NO = [
   { label: 'Oui', icon: 'oui', say: 'Oui.', stay: true },
   { label: 'Non', icon: 'non', say: 'Non.', stay: true },
 ];
-const DONT_KNOW = { label: 'Je ne sais pas', icon: 'question', say: 'Je ne sais pas.', stay: true };
+export const DONT_KNOW = { label: 'Je ne sais pas', icon: 'question', say: 'Je ne sais pas.', stay: true };
 
 /*
  * Écran ouvert par l'aidant au moment de la question, pendant la cérémonie.
  * Rien n'est lu à voix haute avant son choix, et il peut toujours refuser ou attendre.
  */
-const WEDDING = [
+export const WEDDING = [
   { label: 'Oui, je le veux', icon: 'oui_mariage', say: 'Oui, je le veux.', stay: 8000, vows: true },
   { label: 'Non', icon: 'non', say: 'Non.', stay: 8000 },
 ];
-const WAIT = { label: 'Un instant', icon: 'instant', say: "Un instant, s'il vous plaît.", stay: 4000 };
+export const WAIT = { label: 'Un instant', icon: 'instant', say: "Un instant, s'il vous plaît.", stay: 4000 };
 
 /*
  * Dossier privé, ouvert depuis les réglages seulement. Humour d'adulte, en mots uniquement.
  * Même phrase que dans « Film, musique » ; elle ne va ni dans « Souvent », ni dans les favoris.
  */
-const SECRET = { label: 'Math et Dessins', items: [
+export const SECRET = { label: 'Math et Dessins', items: [
   { label: 'Un film de paf', icon: 'film', say: 'Je veux voir un film de paf.', secret: true },
 ] };
 
 /* Lettres groupées de la plus fréquente à la plus rare en français. */
-const LETTER_GROUPS = ['EAIS', 'NTRU', 'OLDC', 'MPVQ'];
-const RARE_LETTERS = 'GBFHJXYZKW';
+export const LETTER_GROUPS = ['EAIS', 'NTRU', 'OLDC', 'MPVQ'];
+export const RARE_LETTERS = 'GBFHJXYZKW';
 
 /* Clavier à toucher : trois lignes par page. */
-const KEYS = {
+export const KEYS = {
   abc: ['A Z E R T Y U I O P', 'Q S D F G H J K L M', "W X C V B N ' É È À Ç"],
   num: ['1 2 3 4 5', '6 7 8 9 0', ', . : / + - = % € °'],
   pun: ['. , ? ! …', ": ; ' - \"", '( ) @ & /'],
   smi: ['😀 😂 😍 😘 🥰', '😉 😎 😢 😭 😡', '👍 👎 🙏 😴 💕'],
 };
 /* Les trois options du bas ; celle qui est ouverte devient « ABC ». */
-const KEY_PAGES = [['num', '123', 'Chiffres'], ['pun', '? ! ,', 'Ponctuation'], ['smi', '😀', 'Smileys']];
+export const KEY_PAGES = [['num', '123', 'Chiffres'], ['pun', '? ! ,', 'Ponctuation'], ['smi', '😀', 'Smileys']];
 /* Un smiley n'est pas lu au milieu d'une phrase ; envoyé seul, il est dit avec ces mots. */
-const SMILEYS = {
+export const SMILEYS = {
   '😀': 'Je souris.', '😂': 'Je rigole.', '😍': 'Je suis amoureux.', '😘': 'Bisou.', '🥰': 'Je suis plein d’amour.',
   '😉': 'Clin d’œil.', '😎': 'Trop cool.', '😢': 'Je suis triste.', '😭': 'Je pleure.', '😡': 'Je suis en colère.',
   '👍': 'D’accord.', '👎': 'Pas d’accord.', '🙏': 'Merci.', '😴': 'J’ai sommeil.', '💕': 'Je t’aime.',
 };
 
 /* Phrases d'anciennes versions, retirées depuis : sert à reconnaître celles que la famille a ajoutées. */
-const RETIRED = [
+export const RETIRED = [
   "Je voudrais qu'on me tourne sur le côté.",
   "Je voudrais parler de la suite, et de ce que je souhaite.",
   "Venez me voir, s'il vous plaît.",
@@ -291,7 +291,7 @@ const RETIRED = [
 ];
 
 /* Mots proposés pendant l'épellation, du plus probable au moins probable. */
-const WORDS = (
+export const WORDS = (
   'ça je tu il elle on nous vous ils le la les un une des de du dans sur avec pour pas plus et ou mais ' +
   'est être même suis es sont ai as a avons avez ont veux veut voudrais peux peut fais fait vais va aller venir ' +
   'maman papa frère sœur cousin cousine enfant enfants famille ami amis bébé chat chien ' +
