@@ -16,10 +16,11 @@
  *   follow   : suite proposée après la phrase (voir FOLLOW)
  *   yesno    : ouvre l'écran oui / non
  *   spell    : ouvre l'épellation
+ *   secret   : n'est jamais compté dans « Souvent » ni proposé en favori
  */
 /* À augmenter dès que DEFAULT_MENU change : la tablette reprend alors le nouveau menu
  * et y remet les phrases ajoutées par la famille. Toute phrase supprimée va dans RETIRED. */
-const MENU_VERSION = 15;
+const MENU_VERSION = 16;
 
 const DEFAULT_MENU = [
   // À gauche : ce dont il a besoin le plus souvent, au plus près.
@@ -46,7 +47,7 @@ const DEFAULT_MENU = [
   { label: 'Ma position', icon: 'position', children: [
     { label: 'Redresser', icon: 'redresser', say: 'Je voudrais redresser le dossier du lit.', often: true, follow: 'care' },
     { label: 'Abaisser', icon: 'abaisser', say: 'Je voudrais abaisser le dossier du lit.', often: true, follow: 'care' },
-    { label: 'Lever les jambes', icon: 'jambes', say: "Je voudrais qu'on me lève les jambes.", follow: 'care' },
+    { label: 'Lever mes jambes', icon: 'jambes', say: "Je voudrais qu'on me lève les jambes.", follow: 'care' },
     { label: 'Me remonter', icon: 'remonter', say: "J'ai glissé. Je voudrais qu'on me remonte.", follow: 'care' },
     { label: "L'oreiller", icon: 'oreiller', say: 'Mon oreiller me gêne. Il faudrait le replacer.', follow: 'care' },
     { label: 'Dormir', icon: 'dormir', say: 'Je suis fatigué. Je voudrais dormir.' },
@@ -97,6 +98,7 @@ const DEFAULT_MENU = [
       { label: 'Musique', icon: 'musique', say: 'Je voudrais écouter de la musique.' },
       { label: 'Des photos', icon: 'photos', say: 'Je voudrais voir des photos.' },
       { label: 'Éteindre', icon: 'eteindre', say: "Vous pouvez éteindre, s'il vous plaît." },
+      { label: 'Un film de paf', icon: 'film', say: 'Je veux voir un film de paf.', secret: true },
     ] },
     { label: 'Plus de lumière', icon: 'clair', say: 'Je voudrais plus de lumière.' },
     { label: 'Moins de lumière', icon: 'sombre', say: 'Je voudrais moins de lumière.' },
@@ -205,18 +207,10 @@ const WAIT = { label: 'Un instant', icon: 'instant', say: "Un instant, s'il vous
 
 /*
  * Dossier privé, ouvert depuis les réglages seulement. Humour d'adulte, en mots uniquement.
- * Ces phrases ne vont ni dans « Souvent », ni dans les favoris, ni dans la liste à modifier.
- * {elle} : le prénom de sa copine s'il est enregistré dans la tablette, sinon « Ma chérie ».
+ * Même phrase que dans « Film, musique » ; elle ne va ni dans « Souvent », ni dans les favoris.
  */
 const SECRET = { label: 'Math et Dessins', items: [
-  { label: 'Un film de paf', icon: 'projecteur', say: 'Je veux voir un film de paf.' },
-  { label: 'Tu sais ce que je veux', icon: 'copine', say: '{elle}, tu sais ce que je veux.' },
-  { label: 'Montre tes fesses', icon: 'magnifique', say: "{elle}, montre-moi tes fesses. C'est bon pour mon moral." },
-  { label: 'Strip-tease', icon: 'musique', say: "{elle}, un petit strip-tease ? Moi, je suis déjà allongé." },
-  { label: 'Sortez tous', icon: 'seul', say: 'Sortez tous et fermez la porte. On a des maths à réviser.' },
-  { label: 'Plus bas', icon: 'massage', say: 'Un massage, oui. Mais plus bas. Encore plus bas.' },
-  { label: 'À ton tour', icon: 'rire', say: 'Moi, je suis déjà presque à poil. À ton tour.' },
-  { label: 'Nuit de noces', icon: 'redresser', say: 'Vivement la nuit de noces. En plus, mon lit monte et descend tout seul.' },
+  { label: 'Un film de paf', icon: 'film', say: 'Je veux voir un film de paf.', secret: true },
 ] };
 
 /* Lettres groupées de la plus fréquente à la plus rare en français. */
