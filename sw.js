@@ -2,7 +2,7 @@
  * Garde tout dans la tablette pour fonctionner sans wifi.
  * À CHAQUE mise en ligne : augmenter VERSION, sinon la tablette garde l'ancienne version.
  */
-const VERSION = 22;
+const VERSION = 30;
 const CACHE = 'ma-voix-' + VERSION;
 const LIB_CACHE = 'bibliotheque-visage';
 const JS = ['app', 'bandeau', 'base', 'calibrage', 'camera', 'choisir', 'ecran', 'editeur', 'epeler', 'etat', 'famille', 'favoris', 'images', 'menu', 'mouvements', 'navigation', 'phrases', 'reglages', 'souvent', 'stockage', 'tete', 'toucher', 'voix'];

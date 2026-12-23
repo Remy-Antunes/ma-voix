@@ -1,2 +1,17 @@
 node_modules/
+
+# Le dépôt est public : ni clé, ni voix, ni vidéo.
 .env
+.env.*
+*.mp3
+*.wav
+*.m4a
+*.aac
+*.ogg
+*.opus
+*.flac
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.3gp
